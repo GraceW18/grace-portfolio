@@ -536,6 +536,12 @@ function extractStat(text) {
   return { value: m[1], label: m[2].trim().replace(/[.,;]$/, '') };
 }
 
+function projectCoverStyle(image) {
+  return image
+    ? ` style="background-image:linear-gradient(135deg,rgba(20,20,20,.10),rgba(20,20,20,.48)),url('${escapeAttr(image)}')"`
+    : '';
+}
+
 function renderProjects(projects) {
   const grid = document.getElementById('projectsGrid');
   if (!grid) return;
@@ -544,6 +550,7 @@ function renderProjects(projects) {
     return;
   }
   grid.innerHTML = projects.map((p, idx) => {
+    const images = Array.isArray(p.images) ? p.images.filter(image => typeof image === 'string') : [];
     const tagNames = (p.tags || []).map(t => t.name);
     const chips = (p.tech_stack || '')
       .split(',').map(s => s.trim()).filter(Boolean).slice(0, 4)
@@ -557,7 +564,7 @@ function renderProjects(projects) {
            data-tags="${escapeAttr(tagNames.join(' '))}" data-text="${escapeAttr(searchText)}"
            data-project-idx="${idx}" tabindex="0" role="button"
            aria-label="Open case study: ${escapeAttr(p.title)}">
-        <div class="pc-cover" data-accent="${escapeAttr(p.accent || 'indigo')}">
+        <div class="pc-cover" data-accent="${escapeAttr(p.accent || 'indigo')}"${projectCoverStyle(images[0])}>
           ${p.type_label ? `<span class="pc-cover-tag">${escapeHTML(p.type_label)}</span>` : ''}
         </div>
         <div class="pc-body">
@@ -618,6 +625,8 @@ function openProjectCaseStudy(p) {
   }
 
   const links = Array.isArray(p.links) ? p.links : [];
+  const images = Array.isArray(p.images) ? p.images.filter(image => typeof image === 'string') : [];
+  let activeImage = 0;
   const chips = (p.tech_stack || '').split(',').map(s => s.trim()).filter(Boolean)
     .map(s => `<span class="tech-chip">${escapeHTML(s)}</span>`).join('');
   const linkEls = links.length
@@ -638,8 +647,14 @@ function openProjectCaseStudy(p) {
       <button class="cs-close" aria-label="Close case study" onclick="closeProjectCaseStudy()">
         <i data-lucide="x" style="width:16px;height:16px;"></i>
       </button>
-      <div class="cs-cover" data-accent="${escapeAttr(p.accent || 'indigo')}">
+      <div class="cs-cover" data-accent="${escapeAttr(p.accent || 'indigo')}"${projectCoverStyle(images[activeImage])}>
         ${p.type_label ? `<span class="pc-cover-tag">${escapeHTML(p.type_label)}</span>` : ''}
+        ${images.length > 1 ? `
+          <div class="cs-image-controls" aria-label="Project images">
+            <button type="button" class="cs-image-arrow" data-image-step="-1" aria-label="Previous project image">‹</button>
+            <div class="cs-image-dots">${images.map((_, index) => `<button type="button" class="cs-image-dot${index === 0 ? ' active' : ''}" data-image-index="${index}" aria-label="Show image ${index + 1}"></button>`).join('')}</div>
+            <button type="button" class="cs-image-arrow" data-image-step="1" aria-label="Next project image">›</button>
+          </div>` : ''}
       </div>
       <div class="cs-content">
         <div class="p-title" style="font-size:2rem;margin-bottom:10px;">${escapeHTML(p.title)}</div>
@@ -668,6 +683,18 @@ function openProjectCaseStudy(p) {
 
   requestAnimationFrame(() => overlay.classList.add('open'));
   document.body.style.overflow = 'hidden';
+  const cover = overlay.querySelector('.cs-cover');
+  const showImage = index => {
+    activeImage = (index + images.length) % images.length;
+    cover.style.backgroundImage = `linear-gradient(135deg,rgba(20,20,20,.10),rgba(20,20,20,.48)),url('${images[activeImage]}')`;
+    overlay.querySelectorAll('.cs-image-dot').forEach((dot, dotIndex) => dot.classList.toggle('active', dotIndex === activeImage));
+  };
+  overlay.querySelectorAll('[data-image-index]').forEach(button => {
+    button.addEventListener('click', () => showImage(Number(button.dataset.imageIndex)));
+  });
+  overlay.querySelectorAll('[data-image-step]').forEach(button => {
+    button.addEventListener('click', () => showImage(activeImage + Number(button.dataset.imageStep)));
+  });
   if (window.lucide) lucide.createIcons();
 }
 

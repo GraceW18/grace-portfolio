@@ -43,9 +43,14 @@ CREATE TABLE IF NOT EXISTS projects (
   type_label TEXT   DEFAULT '',
   accent    TEXT    DEFAULT 'indigo',
   links     JSONB   DEFAULT '[]',
+  images    JSONB   DEFAULT '[]',       -- ordered public Supabase Storage URLs
   display_order INTEGER DEFAULT 0,
   created_at  TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Safe to run on an existing installation where projects was created before
+-- image uploads were introduced.
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS images JSONB DEFAULT '[]'::jsonb;
 
 CREATE TABLE IF NOT EXISTS project_tags (
   project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,

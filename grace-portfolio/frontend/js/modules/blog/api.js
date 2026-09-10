@@ -102,6 +102,14 @@ async function deleteProject(id) {
         method: "DELETE" });
 }
 
+async function uploadProjectImage(projectId, file) {
+    return apiFetch("/api/projects/upload", {
+        method: "POST",
+        headers: { "Content-Type": file.type, "X-Project-Id": String(projectId) },
+        body: file
+    });
+}
+
 async function fetchProjectTags() {
     return apiFetch("/api/tags?scope=project");
 }
@@ -110,5 +118,5 @@ window.BlogAPI = {
     fetchPosts, createPost, updatePost, deletePost,
     fetchTags, createTag, updateTag, deleteTag,
     fetchReviews, createReview, updateReview, deleteReview, fetchReviewTags,
-    fetchProjects, createProject, updateProject, deleteProject, fetchProjectTags
+    fetchProjects, createProject, updateProject, deleteProject, uploadProjectImage, fetchProjectTags
 }

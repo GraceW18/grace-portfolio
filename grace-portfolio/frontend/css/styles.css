@@ -619,6 +619,8 @@ html.dark .icon-moon { display: none; }
   display: flex; align-items: flex-end;
   padding: 12px 16px;
   background: linear-gradient(135deg, var(--indigo) 0%, var(--teal) 100%);
+  background-size: cover;
+  background-position: center;
 }
 .pc-cover[data-accent="teal"]   { background: linear-gradient(135deg, var(--teal) 0%, var(--ink) 100%); }
 .pc-cover[data-accent="indigo"] { background: linear-gradient(135deg, var(--indigo) 0%, var(--teal) 100%); }
@@ -712,10 +714,28 @@ html.dark .icon-moon { display: none; }
 .cs-close:hover { background: rgba(0,0,0,0.55); }
 .cs-cover {
   height: 140px;
+  position: relative;
   display: flex; align-items: flex-end; padding: 18px 28px;
   background: linear-gradient(135deg, var(--indigo) 0%, var(--teal) 100%);
+  background-size: cover;
+  background-position: center;
 }
 .cs-cover[data-accent="teal"] { background: linear-gradient(135deg, var(--teal) 0%, var(--ink) 100%); }
+.cs-image-controls {
+  position: absolute; right: 20px; bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.cs-image-arrow, .cs-image-dot {
+  border: 0; cursor: pointer; color: var(--white);
+  background: rgba(0,0,0,.3);
+}
+.cs-image-arrow {
+  width: 24px; height: 24px; border-radius: 50%;
+  font-size: 1.25rem; line-height: 1;
+}
+.cs-image-dots { display: flex; align-items: center; gap: 5px; }
+.cs-image-dot { width: 7px; height: 7px; padding: 0; border-radius: 50%; }
+.cs-image-dot.active { background: var(--white); transform: scale(1.18); }
 .cs-content { padding: 28px; }
 .cs-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 20px;

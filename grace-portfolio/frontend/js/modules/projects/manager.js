@@ -76,6 +76,7 @@ async function renderProjectEditor(project = null) {
     const content = document.getElementById("studio-content");
     const isEdit = !!project;
     const links = Array.isArray(project?.links) ? project.links : [];
+    let images = Array.isArray(project?.images) ? [...project.images] : [];
 
     content.innerHTML = `
         <button id="backProjects">← Back</button>
@@ -123,6 +124,14 @@ async function renderProjectEditor(project = null) {
                 <div id="pjLinks"></div>
                 <button type="button" id="pjAddLink" style="margin-top:6px;">+ Add Link</button>
 
+                <label style="margin-top:16px;">Images <span style="color:var(--muted);font-weight:400;">(the first image is the project cover)</span></label>
+                <div id="pjImages" class="pj-images" data-images="[]"></div>
+                ${isEdit ? `
+                    <input id="pjImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple hidden>
+                    <button type="button" id="pjAddImage" style="margin-top:6px;">+ Add Images</button>
+                    <p id="pjImageStatus" style="color:var(--muted);font-size:.78rem;margin:8px 0 0;">Drag thumbnails to reorder. JPEG, PNG, WebP, AVIF, or GIF; 5 MB each.</p>
+                ` : `<p style="color:var(--muted);font-size:.78rem;margin:8px 0 0;">Publish the project first, then edit it to upload images.</p>`}
+
                 <label style="margin-top:16px;">Tags</label>
                 <div id="projectTagPicker">Loading tags...</div>
 
@@ -151,6 +160,60 @@ async function renderProjectEditor(project = null) {
     links.forEach(l => addLinkRow(l.label || '', l.url || ''));
     if (!links.length) addLinkRow();
     document.getElementById("pjAddLink").onclick = () => addLinkRow();
+
+    const imagesWrap = document.getElementById("pjImages");
+    function syncImages() { imagesWrap.dataset.images = JSON.stringify(images); }
+    function renderImages() {
+        syncImages();
+        imagesWrap.innerHTML = images.length ? images.map((url, index) => `
+            <div class="pj-image-item" draggable="true" data-index="${index}">
+                <img src="${pAttr(url)}" alt="Project image ${index + 1}">
+                ${index === 0 ? '<span class="pj-image-cover">Cover</span>' : ''}
+                <button type="button" class="pjRemoveImage danger" data-index="${index}" aria-label="Remove project image">×</button>
+            </div>`).join('') : `<p class="pj-image-empty">No images yet — the existing gradient will be used.</p>`;
+        imagesWrap.querySelectorAll('.pjRemoveImage').forEach(button => {
+            button.onclick = () => { images.splice(Number(button.dataset.index), 1); renderImages(); updatePreview(); };
+        });
+        imagesWrap.querySelectorAll('.pj-image-item').forEach(item => {
+            item.addEventListener('dragstart', event => event.dataTransfer.setData('text/plain', item.dataset.index));
+            item.addEventListener('dragover', event => event.preventDefault());
+            item.addEventListener('drop', event => {
+                event.preventDefault();
+                const from = Number(event.dataTransfer.getData('text/plain'));
+                const to = Number(item.dataset.index);
+                if (Number.isInteger(from) && from !== to) {
+                    images.splice(to, 0, images.splice(from, 1)[0]);
+                    renderImages(); updatePreview();
+                }
+            });
+        });
+    }
+    renderImages();
+    if (isEdit) {
+        const imageInput = document.getElementById('pjImageInput');
+        const imageStatus = document.getElementById('pjImageStatus');
+        document.getElementById('pjAddImage').onclick = () => imageInput.click();
+        imageInput.onchange = async () => {
+            const files = [...imageInput.files];
+            if (!files.length) return;
+            if (images.length + files.length > 12) {
+                imageStatus.textContent = 'A project can have up to 12 images.';
+                imageStatus.style.color = 'var(--danger)'; imageInput.value = ''; return;
+            }
+            try {
+                imageStatus.style.color = 'var(--muted)';
+                for (const [index, file] of files.entries()) {
+                    imageStatus.textContent = `Uploading ${index + 1} of ${files.length}…`;
+                    const uploaded = await BlogAPI.uploadProjectImage(project.id, file);
+                    images.push(uploaded.url);
+                }
+                renderImages(); updatePreview();
+                imageStatus.textContent = 'Images uploaded. Save Changes to publish this order.';
+            } catch (err) {
+                imageStatus.textContent = err.message; imageStatus.style.color = 'var(--danger)';
+            } finally { imageInput.value = ''; }
+        };
+    }
 
     // Tag Picker
     try{
@@ -189,11 +252,14 @@ async function renderProjectEditor(project = null) {
         const summary = document.getElementById("pjSummary").value.trim();
         const stack = document.getElementById("pjStack").value.trim();
         const accent = document.getElementById("pjAccent").value;
+        const cover = images[0];
         const chips = stack ? stack.split(',').map(s => s.trim()).filter(Boolean)
             .map(s => `<span class="tech-chip">${pEsc(s)}</span>`).join('') : '';
         preview.innerHTML = `
             <div class="project-card" data-accent="${accent}" style="break-inside:avoid;">
-                ${type ? `<div class="p-type">${pEsc(type)}</div>` : ''}
+                <div class="pc-cover" data-accent="${accent}"${cover ? ` style="background-image:linear-gradient(135deg,rgba(20,20,20,.10),rgba(20,20,20,.48)),url('${pAttr(cover)}')"` : ''}>
+                    ${type ? `<span class="pc-cover-tag">${pEsc(type)}</span>` : ''}
+                </div>
                 <div class="p-title">${pEsc(title)}</div>
                 ${summary ? `<div class="p-desc">${pEsc(summary)}</div>` : ''}
                 ${chips ? `<div class="tech-chips">${chips}</div>` : ''}
@@ -226,12 +292,15 @@ async function publishProject() {
         label: row.querySelector(".pjLinkLabel").value.trim(),
         url: row.querySelector(".pjLinkUrl").value.trim()
     })).filter(l => l.label && l.url);
+    let images = [];
+    try { images = JSON.parse(document.getElementById('pjImages').dataset.images || '[]'); }
+    catch { images = []; }
 
     if (!title) { alert("Project title is required."); return; }
 
     const payload = {
         title, summary, type_label, problem, role, tech_stack,
-        results, tradeoffs, challenge, accent, links, display_order, tags
+        results, tradeoffs, challenge, accent, links, images, display_order, tags
     }
 
     const editingId = document.getElementById("studio-content").dataset.editingProjectId;
