@@ -749,6 +749,19 @@ html.dark .icon-moon { display: none; }
   color: var(--teal); margin-bottom: 5px;
 }
 .cs-section-body { font-size: 0.84rem; color: var(--ink2); line-height: 1.65; }
+.cs-section-body > :first-child { margin-top: 0; }
+.cs-section-body > :last-child { margin-bottom: 0; }
+.cs-section-body p { margin: 0 0 10px; }
+.cs-section-body ul, .cs-section-body ol { margin: 0 0 10px; padding-left: 20px; }
+.cs-section-body li + li { margin-top: 3px; }
+.cs-section-body h1, .cs-section-body h2, .cs-section-body h3 {
+  color: var(--ink); line-height: 1.25; margin: 14px 0 7px;
+}
+.cs-section-body h1 { font-size: 1.25rem; }
+.cs-section-body h2 { font-size: 1.1rem; }
+.cs-section-body h3 { font-size: .96rem; }
+.cs-section-body a { color: var(--indigo); text-decoration-thickness: 1px; }
+.cs-section-body code { font-size: .82em; background: var(--surface); padding: 1px 4px; }
 @media (max-width: 600px) {
   .cs-grid { grid-template-columns: 1fr; gap: 0; }
 }

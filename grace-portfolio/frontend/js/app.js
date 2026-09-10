@@ -542,6 +542,15 @@ function projectCoverStyle(image) {
     : '';
 }
 
+// Project detail fields are stored as Markdown. Sanitize the generated HTML
+// before rendering so an editor cannot inject executable markup into the site.
+function renderProjectMarkdown(value) {
+  const source = String(value || '');
+  if (!source) return '';
+  if (!window.marked || !window.DOMPurify) return escapeHTML(source).replace(/\n/g, '<br>');
+  return DOMPurify.sanitize(marked.parse(source));
+}
+
 function renderProjects(projects) {
   const grid = document.getElementById('projectsGrid');
   if (!grid) return;
@@ -639,7 +648,7 @@ function openProjectCaseStudy(p) {
   const section = (label, body) => body ? `
     <div class="cs-section">
       <div class="cs-section-label">${escapeHTML(label)}</div>
-      <div class="cs-section-body">${escapeHTML(body)}</div>
+      <div class="cs-section-body">${renderProjectMarkdown(body)}</div>
     </div>` : '';
 
   overlay.innerHTML = `

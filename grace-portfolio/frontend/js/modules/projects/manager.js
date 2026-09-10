@@ -77,6 +77,7 @@ async function renderProjectEditor(project = null) {
     const isEdit = !!project;
     const links = Array.isArray(project?.links) ? project.links : [];
     let images = Array.isArray(project?.images) ? [...project.images] : [];
+    const markdownHint = '<span style="color:var(--muted);font-weight:400;">Markdown supported</span>';
 
     content.innerHTML = `
         <button id="backProjects">← Back</button>
@@ -92,22 +93,22 @@ async function renderProjectEditor(project = null) {
                 <label>Type / Kicker <span style="color:var(--muted);font-weight:400;">(shown above the title, e.g. "AI / Backend - Google")</span></label>
                 <input id="pjType" value="${pAttr(project?.type_label || '')}">
 
-                <label>The Problem <span style="color:var(--muted);font-weight:400;">what issue this solves, or why you built it</span></label>
+                <label>The Problem <span style="color:var(--muted);font-weight:400;">what issue this solves, or why you built it · </span>${markdownHint}</label>
                 <textarea id="pjProblem" rows="3">${pEsc(project?.problem || '')}</textarea>
                 
-                <label>Your Role <span style="color:var(--muted);font-weight:400;">your specific contributions</span></label>
+                <label>Your Role <span style="color:var(--muted);font-weight:400;">your specific contributions · </span>${markdownHint}</label>
                 <textarea id="pjRole" rows="3">${pEsc(project?.role || '')}</textarea>
 
                 <label>Tech Stack <span style="color:var(--muted);font-weight:400;">comma-separated languages &amp; tools</span></label>
                 <input id="pjStack" placeholder="Python, Google ADK, Vertex AI, BigQuery" value="${pAttr(project?.tech_stack || '')}">
 
-                <label>Quantifiable Results</label>
+                <label>Quantifiable Results <span style="color:var(--muted);font-weight:400;">· </span>${markdownHint}</label>
                 <textarea id="pjResults" rows="2" placeholder="e.g. ~90% cost reduction; 5th place at MedTech Hack">${pEsc(project?.results || '')}</textarea>
 
-                <label>Engineering Trade-offs</label>
+                <label>Engineering Trade-offs <span style="color:var(--muted);font-weight:400;">· </span>${markdownHint}</label>
                 <textarea id="pjTradeoffs" rows="2" placeholder="What did you choose to prioritize, and what did it cost?">${pEsc(project?.tradeoffs || '')}</textarea>
 
-                <label>Technical Challenge</label>
+                <label>Technical Challenge <span style="color:var(--muted);font-weight:400;">· </span>${markdownHint}</label>
                 <textarea id="pjChallenge" rows="2" placeholder="The hardest problem you had to solve">${pEsc(project?.challenge || '')}</textarea>
 
                 <label>Accent Color</label>
