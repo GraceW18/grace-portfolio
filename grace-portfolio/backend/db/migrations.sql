@@ -153,9 +153,8 @@ CREATE TABLE IF NOT EXISTS tags (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-ALTER TABLE tags ADD COLUMN IF NOT EXISTS icon TEXT DEFAULT 'tag';
+ALTER TABLE tags ADD COLUMN IF NOT EXISTS icon  TEXT DEFAULT 'tag';
 ALTER TABLE tags ADD COLUMN IF NOT EXISTS scope TEXT DEFAULT 'post';
-
 
 -- =============================================================
 -- Seed data — initial tags

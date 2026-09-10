@@ -1,22 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500..800;1,500..700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Montserrat:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
 
 /* ── Design tokens (subset of main styles.css) ── */
 :root {
-  --s-bg:       #F0F1F5;
-  --s-surface:  #E5E7EE;
-  --s-card:     #EAEBF0;
-  --s-ink:      #1E2145;
-  --s-ink2:     #3A3D60;
-  --s-muted:    #686B87;
-  --s-subtle:   #9399B8;
-  --s-border:   #C0C4D4;
-  --s-accent:   #6610c2;   /* amber — primary interactive */
-  --s-accent-bg:#FEF3E8;
-  --s-sidebar:  #1E2145;   /* dark navy sidebar */
+  --s-bg:       #F3F4F4;
+  --s-surface:  #E9EAE8;
+  --s-card:     #EEEFED;
+  --s-ink:      #2C2C2C;
+  --s-ink2:     #4A4A48;
+  --s-muted:    #6E6E6B;
+  --s-subtle:   #9A9A96;
+  --s-border:   #D6D6D2;
+  --s-accent:   #853953;   /* plum — primary interactive */
+  --s-accent-bg:#F7EAEE;
+  --s-sidebar:  #2C2C2C;   /* dark ink sidebar */
   --s-danger:   #B91C1C;
   --s-danger-bg:#FEF2F2;
-  --s-green:    #16A34A;
-  --s-green-bg: #F0FDF4;
+  --s-green:    #6E7B4A;
+  --s-green-bg: #EFF1E7;
+  --font-display: 'Caveat', cursive;
+  --font-body:    'Montserrat', system-ui, sans-serif;
 }
 
 /* ── Base ── */
@@ -25,7 +27,7 @@
 body.studio-body {
   margin: 0;
   background: var(--s-bg);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   color: var(--s-ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -48,11 +50,11 @@ body.studio-body {
   border: 1px solid var(--s-border);
   border-radius: 0;
   padding: 44px 40px;
-  box-shadow: 8px 8px 0 0 rgba(30,33,69,0.08);
+  box-shadow: 8px 8px 0 0 rgba(44, 44, 44,0.08);
 }
 
 .login-card h1 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-style: italic;
   font-size: 2rem;
   font-weight: 500;
@@ -74,7 +76,7 @@ body.studio-body {
   margin-bottom: 16px;
   border: 1px solid var(--s-border);
   border-radius: 0;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.9rem;
   color: var(--s-ink);
   background: var(--s-bg);
@@ -91,7 +93,7 @@ body.studio-body {
   background: var(--s-ink);
   color: #fff;
   cursor: pointer;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -118,7 +120,7 @@ body.studio-body {
 }
 
 .studio-sidebar h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-style: italic;
   font-size: 1.3rem;
   font-weight: 500;
@@ -138,7 +140,7 @@ body.studio-body {
   border-radius: 0;
   cursor: pointer;
   margin-bottom: 2px;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -167,7 +169,7 @@ body.studio-body {
 /* ── Dashboard cards ── */
 .dashboard-header { margin-bottom: 36px; }
 .dashboard-header h1 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-style: italic;
   font-size: 2.2rem;
   font-weight: 500;
@@ -188,15 +190,15 @@ body.studio-body {
   border: 1px solid var(--s-border);
   border-radius: 0;
   padding: 24px;
-  box-shadow: 4px 4px 0 0 rgba(30,33,69,0.06);
+  box-shadow: 4px 4px 0 0 rgba(44, 44, 44,0.06);
 }
 .overview-card h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-size: 2.2rem; font-weight: 700;
   color: var(--s-ink); margin: 0 0 4px;
 }
 .overview-card span {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem; font-weight: 600;
   letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--s-muted);
@@ -204,7 +206,7 @@ body.studio-body {
 
 .quick-actions { margin-bottom: 40px; }
 .quick-actions > p {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem; font-weight: 600;
   letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--s-accent); margin-bottom: 14px;
@@ -219,7 +221,7 @@ body.studio-body {
   border: 1px solid var(--s-border);
   border-radius: 0;
   cursor: pointer;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem; font-weight: 600;
   letter-spacing: 0.16em; text-transform: uppercase;
   background: var(--s-card);
@@ -234,7 +236,7 @@ body.studio-body {
 }
 
 .recent-section h3 {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem; font-weight: 600;
   letter-spacing: 0.2em; text-transform: uppercase;
   color: var(--s-accent); margin-bottom: 14px;
@@ -258,10 +260,10 @@ body.studio-body {
   align-items: center;
   margin-bottom: 32px;
   padding-bottom: 20px;
-  border-bottom: 3px double rgba(30,33,69,0.18);
+  border-bottom: 3px double rgba(44, 44, 44,0.18);
 }
 .studio-page-header h1 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-style: italic;
   font-size: 1.9rem; font-weight: 500;
   color: var(--s-ink); letter-spacing: -0.02em;
@@ -271,7 +273,7 @@ body.studio-body {
   border: none; border-radius: 0;
   background: var(--s-ink); color: #fff;
   cursor: pointer;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.6rem; font-weight: 600;
   letter-spacing: 0.18em; text-transform: uppercase;
   transition: background .15s;
@@ -284,7 +286,7 @@ body.studio-body {
   border: 1px solid var(--s-border);
   border-radius: 0;
   padding: 28px;
-  box-shadow: 4px 4px 0 0 rgba(30,33,69,0.06);
+  box-shadow: 4px 4px 0 0 rgba(44, 44, 44,0.06);
 }
 
 .studio-loading {
@@ -295,7 +297,7 @@ body.studio-body {
   text-align: center; padding: 80px 20px;
 }
 .studio-empty h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-style: italic; font-size: 1.6rem;
   font-weight: 500; color: var(--s-ink);
   margin-bottom: 8px;
@@ -315,7 +317,7 @@ body.studio-body {
   gap: 14px;
 }
 .editor-form label {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.6rem; font-weight: 600;
   letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--s-accent); display: block; margin-bottom: 4px;
@@ -325,7 +327,7 @@ body.studio-body {
   padding: 10px 12px;
   border: 1px solid var(--s-border);
   border-radius: 0;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.86rem;
   color: var(--s-ink);
   background: var(--s-bg);
@@ -345,7 +347,7 @@ body.studio-body {
   overflow-y: auto;
 }
 .editor-preview .article-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-style: italic;
   font-size: 2.2rem; font-weight: 500;
   line-height: 1.1; margin-bottom: 16px;
@@ -359,7 +361,7 @@ body.studio-body {
   display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px;
 }
 .editor-preview .article-tag {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.6rem; font-weight: 600;
   letter-spacing: 0.1em; text-transform: uppercase;
   padding: 3px 9px; border-radius: 0;
@@ -370,7 +372,7 @@ body.studio-body {
   font-size: 0.95rem; line-height: 1.8; color: var(--s-ink2);
 }
 .editor-preview .article-content h2 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-style: italic; font-size: 1.5rem; font-weight: 500;
   margin: 2rem 0 1rem; letter-spacing: -0.02em;
 }
@@ -407,7 +409,7 @@ body.studio-body {
   margin: 5px; padding: 7px 12px;
   border: 1px solid var(--s-border); border-radius: 0;
   background: var(--s-surface); cursor: pointer;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.78rem; transition: all .15s;
 }
 .tag-option:hover {
@@ -419,7 +421,7 @@ body.studio-body {
 .preview-tag {
   background: var(--s-ink); color: #fff;
   padding: 5px 12px; border-radius: 0;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem; font-weight: 600;
   letter-spacing: 0.1em; text-transform: uppercase;
 }
@@ -437,10 +439,10 @@ body.studio-body {
   border-radius: 0;
   padding: 28px;
   width: 520px; max-width: 90vw;
-  box-shadow: 8px 8px 0 0 rgba(30,33,69,0.12);
+  box-shadow: 8px 8px 0 0 rgba(44, 44, 44,0.12);
 }
 .admin-modal h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Caveat', cursive);
   font-style: italic; font-size: 1.4rem;
   font-weight: 500; color: var(--s-ink);
   letter-spacing: -0.02em; margin-bottom: 16px;
@@ -451,7 +453,7 @@ body.studio-body {
 .admin-modal-actions button {
   padding: 9px 18px;
   border: none; border-radius: 0; cursor: pointer;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.6rem; font-weight: 600;
   letter-spacing: 0.16em; text-transform: uppercase;
   transition: all .15s;
@@ -486,10 +488,10 @@ body.studio-body {
   border-radius: 0;
   padding: 24px;
   margin-bottom: 12px;
-  box-shadow: 4px 4px 0 0 rgba(30,33,69,0.04);
+  box-shadow: 4px 4px 0 0 rgba(44, 44, 44,0.04);
   transition: box-shadow .15s;
 }
-.msg-card:hover { box-shadow: 6px 6px 0 0 rgba(30,33,69,0.08); }
+.msg-card:hover { box-shadow: 6px 6px 0 0 rgba(44, 44, 44,0.08); }
 .msg-header {
   display: flex; justify-content: space-between;
   align-items: flex-start; margin-bottom: 12px;
@@ -514,7 +516,7 @@ body.studio-body {
   display: inline-block; padding: 8px 16px;
   background: var(--s-ink); color: #fff; border-radius: 0;
   text-decoration: none;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
   cursor: pointer; transition: background .15s;
 }
@@ -523,7 +525,7 @@ body.studio-body {
   padding: 8px 16px;
   background: var(--s-danger-bg); color: var(--s-danger);
   border: 1px solid rgba(185,28,28,0.2); border-radius: 0;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
   cursor: pointer; transition: background .15s;
 }
@@ -532,7 +534,7 @@ body.studio-body {
 /* ── Shared form fields (used in studio forms) ── */
 .form-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .form-field label {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.6rem; font-weight: 600;
   letter-spacing: 0.16em; text-transform: uppercase; color: var(--s-accent);
 }
@@ -541,7 +543,7 @@ body.studio-body {
 .form-field select {
   padding: 9px 12px;
   border: 1px solid var(--s-border); border-radius: 0;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.86rem; color: var(--s-ink);
   background: var(--s-bg); outline: none;
   transition: border-color .15s; resize: vertical;
@@ -552,12 +554,12 @@ body.studio-body {
 
 /* Success / error states */
 .studio-success {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.78rem; font-weight: 600;
   color: var(--s-green); margin-top: 8px;
 }
 .studio-error {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
   font-size: 0.76rem; color: var(--s-danger); margin-top: 6px;
 }
 

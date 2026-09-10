@@ -473,7 +473,8 @@ function filterLibrary() {
 }
 
 // ================================================================
-// PROJECT - load from API, render as Masonry Flat cards, then filter
+// PROJECTS — load from API, render as visual case-study cards,
+// click to expand into a full case-study modal.
 // ================================================================
 let projectsCache = null;
 
@@ -483,9 +484,10 @@ async function loadProjects() {
   try {
     const projectTags = await apiFetch('/api/tags?scope=project').catch(() => []);
     renderProjectTagFilters(projectTags);
-  } catch(e) { /* non-fatal: keep existing filter buttons if any */}
-  if (projectsCache) return
-  grid.innerHTML = '<div class="blog-loading">Loading projects...</div>';
+  } catch (e) { /* non-fatal: keep existing filter buttons if any */ }
+
+  if (projectsCache) { renderProjects(projectsCache); return; }
+  grid.innerHTML = '<div class="blog-loading">Loading projects…</div>';
   try {
     const data = await apiFetch('/api/projects');
     projectsCache = data;
@@ -495,86 +497,91 @@ async function loadProjects() {
   }
 }
 
-// Building project filter chips from live tag list.
+// Build the project filter chips from the live tag list.
 function renderProjectTagFilters(tags) {
   const group = document.querySelector('.filter-group[data-project-filters]');
   if (!group) return;
   const html = [
     `<button class="filter-btn active" data-pfilter="all">
-      <i data-lucide="layout-grid" style="width:11px;height:11px;"></i> All
-      </button>`, ...tags.map(t => `
-        <button class="filter-btn" data-pfilter="${escapeAttr(t.name)}" style="--tag-color:${escapeAttr(t.color)};">
+       <i data-lucide="layout-grid" style="width:11px;height:11px;"></i> All
+     </button>`,
+    ...tags.map(t => `
+      <button
+        class="filter-btn"
+        data-pfilter="${escapeAttr(t.name)}"
+        style="--tag-color:${escapeAttr(t.color)};">
         <i data-lucide="${escapeAttr(t.icon || 'tag')}" style="width:11px;height:11px;"></i>
         ${escapeHTML(t.name)}
       </button>
-      `)
-    ].join('');
-    group.innerHTML = html;
-    group.querySelectorAll('[data-pfilter]').forEach(btn => {
+    `)
+  ].join('');
+  group.innerHTML = html;
+  group.querySelectorAll('[data-pfilter]').forEach(btn => {
     btn.addEventListener('click', function () {
-    group.querySelectorAll('[data-pfilter]').forEach(b => b.classList.remove('active'));
-    this.classList.add('active');
-    filterProjects();
+      group.querySelectorAll('[data-pfilter]').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      filterProjects();
+    });
   });
-});
-if (window.lucide) lucide.createIcons();
+  if (window.lucide) lucide.createIcons();
+}
+
+// Pull a short "at a glance" stat pair out of the results/summary text,
+// e.g. "90% cost reduction" -> { value: "90%", label: "cost reduction" }.
+// Falls back gracefully if nothing numeric is found.
+function extractStat(text) {
+  if (!text) return null;
+  const m = text.match(/(\d+(?:\.\d+)?%|\b\d+(?:\.\d+)?[kKxX]?\b)\s+([a-zA-Z][a-zA-Z\s-]{2,28})/);
+  if (!m) return null;
+  return { value: m[1], label: m[2].trim().replace(/[.,;]$/, '') };
 }
 
 function renderProjects(projects) {
   const grid = document.getElementById('projectsGrid');
-  const nr = document.getElementById('noResultsTemplate') || null;
   if (!grid) return;
   if (!projects.length) {
-    grid.innerHTML = '<div class="no-results">No projects yet - check back soon.</div>';
+    grid.innerHTML = '<div class="no-results">No projects yet — check back soon.</div>';
     return;
   }
-  grid.innerHTML = projects.map(p => {
+  grid.innerHTML = projects.map((p, idx) => {
     const tagNames = (p.tags || []).map(t => t.name);
-    const tagColors = (p.tags || []).map(t => t.color).filter(Boolean);
-    const links = Array.isArray(p.links) ? p.links : [];
-    const chips = (p.tech_stack || '').split(',').map(s => s.trim()).filter(Boolean).map(s => `<span class="tech-chip">${escapeHTML(s)}</span>`).join('');
-    const linkEls = links.map(l => `<a href="${escapeAttr(l.url)}" target="_blank" rel="noopener" class="p-link">
-      ${escapeHTML(l.label || 'Link')} <i data-lucide="arrow-up-right" style="width:11px;height:11px;"></i></a>`).join('');
-      const searchText = [p.title, p.summary, p.problem, p.role, p.tech_stack, p.type_label, ...tagNames].filter(Boolean).join(' ').toLowerCase();
-      // Outline the card with the first tag's color so projects visually group by tag.
-      // Falls back to the accent CSS variable (indigo / teal) when no tags exist.
-      const cardBorderStyle = tagColors.length
-        ? ` style="--card-border:${escapeAttr(tagColors[0])};"`
-        : '';
-      return `<div class="project-card" data-accent="${escapeAttr(p.accent || 'indigo')}" data-tags="${escapeAttr(tagNames.join(','))}" data-text="${escapeAttr(searchText)}"${cardBorderStyle}> ${p.type_label ? `<div class="p-type">${escapeHTML(p.type_label)}</div>` : ''}
-      <div class="p-title">${escapeHTML(p.title)}</div> ${p.summary ? `<div class="p-desc">${escapeHTML(p.summary)}</div>` : ''}
-      ${p.problem ? `<div class="p-section">
-        <div class="p-section-label">The Problem</div>
-          <div class="p-section-body">${escapeHTML(p.problem)}</div>
+    const chips = (p.tech_stack || '')
+      .split(',').map(s => s.trim()).filter(Boolean).slice(0, 4)
+      .map(s => `<span class="tech-chip">${escapeHTML(s)}</span>`).join('');
+    const stat = extractStat(p.results) || extractStat(p.summary);
+    const searchText = [p.title, p.summary, p.problem, p.role, p.tech_stack, p.type_label, ...tagNames]
+      .filter(Boolean).join(' ').toLowerCase();
+
+    return `
+      <div class="project-card" data-accent="${escapeAttr(p.accent || 'indigo')}"
+           data-tags="${escapeAttr(tagNames.join(' '))}" data-text="${escapeAttr(searchText)}"
+           data-project-idx="${idx}" tabindex="0" role="button"
+           aria-label="Open case study: ${escapeAttr(p.title)}">
+        <div class="pc-cover" data-accent="${escapeAttr(p.accent || 'indigo')}">
+          ${p.type_label ? `<span class="pc-cover-tag">${escapeHTML(p.type_label)}</span>` : ''}
         </div>
-        </div>` : ''}
-      ${(p.role || chips) ? `<div class="p-section">
-        <div class="p-section-label">Role &amp; Tech Stack</div>
-        ${p.role ? `<div class="p-section-body">${escapeHTML(p.role)}</div>` : ''}
-        ${chips ? `<div class="tech-chips">${chips}</div>` : ''}
-        </div>` : ''}
-      ${p.results ? `<div class="p-section">
-        <div class="p-section-label">Results</div>
-          <div class="p-section-body">${escapeHTML(p.results)}</div>
+        <div class="pc-body">
+          <div class="p-title">${escapeHTML(p.title)}</div>
+          ${p.summary ? `<div class="p-desc">${escapeHTML(p.summary)}</div>` : ''}
+          ${stat ? `
+            <div class="pc-stat">
+              <span class="pc-stat-value">${escapeHTML(stat.value)}</span>
+              <span class="pc-stat-label">${escapeHTML(stat.label)}</span>
+            </div>` : ''}
+          ${chips ? `<div class="tech-chips">${chips}</div>` : ''}
+          <div class="pc-expand">View case study <i data-lucide="arrow-up-right" style="width:11px;height:11px;"></i></div>
         </div>
-        </div>` : ''}
-      ${p.tradeoffs ? `<div class="p-section">
-        <div class="p-section-label">Trade-offs</div>
-          <div class="p-section-body">${escapeHTML(p.tradeoffs)}</div>
-        </div>
-        </div>` : ''}
-      ${p.challenge ? `<div class="p-section">
-        <div class="p-section-label">Technical Challenge</div>
-          <div class="p-section-body">${escapeHTML(p.challenge)}</div>
-        </div>
-        </div>` : ''}
-      ${links.length ? `<div class="p-section">
-        <div class="p-section-label">Links</div>
-          <div class="p-links">${linkEls}</div>
-        </div>` : ''}
       </div>`;
   }).join('') + '<div class="no-results" id="noProjects" style="display:none;">No projects match that filter.</div>';
+
   if (window.lucide) lucide.createIcons();
+
+  grid.querySelectorAll('.project-card').forEach(card => {
+    const open = () => openProjectCaseStudy(projects[Number(card.dataset.projectIdx)]);
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+
   filterProjects();
 }
 
@@ -590,7 +597,85 @@ function filterProjects() {
   });
   const nr = document.getElementById('noProjects');
   if (nr) nr.style.display = any ? 'none' : 'block';
-  document.getElementById('projectSearch')?.addEventListener('input', filterProjects);
+}
+document.getElementById('projectSearch')?.addEventListener('input', filterProjects);
+
+// ================================================================
+// PROJECT CASE STUDY MODAL — expanded, magazine-style detail view
+// ================================================================
+function openProjectCaseStudy(p) {
+  if (!p) return;
+  let overlay = document.getElementById('caseStudyOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'caseStudyOverlay';
+    overlay.className = 'cs-overlay';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeProjectCaseStudy(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && overlay.classList.contains('open')) closeProjectCaseStudy();
+    });
+  }
+
+  const links = Array.isArray(p.links) ? p.links : [];
+  const chips = (p.tech_stack || '').split(',').map(s => s.trim()).filter(Boolean)
+    .map(s => `<span class="tech-chip">${escapeHTML(s)}</span>`).join('');
+  const linkEls = links.length
+    ? links.map(l => `
+        <a href="${escapeAttr(l.url)}" target="_blank" rel="noopener" class="p-link">
+          ${escapeHTML(l.label || 'Link')} <i data-lucide="arrow-up-right" style="width:12px;height:12px;"></i>
+        </a>`).join('')
+    : `<span style="font-size:.78rem;color:var(--subtle);">Private project</span>`;
+
+  const section = (label, body) => body ? `
+    <div class="cs-section">
+      <div class="cs-section-label">${escapeHTML(label)}</div>
+      <div class="cs-section-body">${escapeHTML(body)}</div>
+    </div>` : '';
+
+  overlay.innerHTML = `
+    <div class="cs-modal" role="dialog" aria-modal="true" aria-label="${escapeAttr(p.title)} case study">
+      <button class="cs-close" aria-label="Close case study" onclick="closeProjectCaseStudy()">
+        <i data-lucide="x" style="width:16px;height:16px;"></i>
+      </button>
+      <div class="cs-cover" data-accent="${escapeAttr(p.accent || 'indigo')}">
+        ${p.type_label ? `<span class="pc-cover-tag">${escapeHTML(p.type_label)}</span>` : ''}
+      </div>
+      <div class="cs-content">
+        <div class="p-title" style="font-size:2rem;margin-bottom:10px;">${escapeHTML(p.title)}</div>
+        ${p.summary ? `<div class="p-desc" style="font-size:0.92rem;margin-bottom:22px;">${escapeHTML(p.summary)}</div>` : ''}
+
+        <div class="cs-grid">
+          ${section('The problem', p.problem)}
+          ${section('My role', p.role)}
+        </div>
+
+        ${chips ? `
+          <div class="cs-section">
+            <div class="cs-section-label">Tech stack</div>
+            <div class="tech-chips">${chips}</div>
+          </div>` : ''}
+
+        <div class="cs-grid">
+          ${section('Results', p.results)}
+          ${section('Trade-offs', p.tradeoffs)}
+        </div>
+        ${section('Technical challenge', p.challenge)}
+
+        <div class="p-links" style="margin-top:20px;">${linkEls}</div>
+      </div>
+    </div>`;
+
+  requestAnimationFrame(() => overlay.classList.add('open'));
+  document.body.style.overflow = 'hidden';
+  if (window.lucide) lucide.createIcons();
+}
+
+function closeProjectCaseStudy() {
+  const overlay = document.getElementById('caseStudyOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
 }
 
 // ================================================================
