@@ -738,17 +738,17 @@ html.dark .icon-moon { display: none; }
 .cs-image-dot.active { background: var(--white); transform: scale(1.18); }
 .cs-content { padding: 28px; }
 .cs-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px;
   margin-bottom: 18px;
 }
-.cs-section { margin-bottom: 18px; }
+.cs-section { min-width: 0; margin-bottom: 18px; }
 .cs-section-label {
   font-family: var(--font-voice);
   font-size: 0.68rem; font-weight: 600;
   letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--teal); margin-bottom: 5px;
 }
-.cs-section-body { font-size: 0.84rem; color: var(--ink2); line-height: 1.65; }
+.cs-section-body { font-size: 0.84rem; color: var(--ink2); line-height: 1.65; overflow-wrap: anywhere; }
 .cs-section-body > :first-child { margin-top: 0; }
 .cs-section-body > :last-child { margin-bottom: 0; }
 .cs-section-body p { margin: 0 0 10px; }
@@ -760,7 +760,11 @@ html.dark .icon-moon { display: none; }
 .cs-section-body h1 { font-size: 1.25rem; }
 .cs-section-body h2 { font-size: 1.1rem; }
 .cs-section-body h3 { font-size: .96rem; }
-.cs-section-body a { color: var(--indigo); text-decoration-thickness: 1px; }
+.cs-section-body a {
+  color: var(--indigo); text-decoration-thickness: 1px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 .cs-section-body code { font-size: .82em; background: var(--surface); padding: 1px 4px; }
 @media (max-width: 600px) {
   .cs-grid { grid-template-columns: 1fr; gap: 0; }
