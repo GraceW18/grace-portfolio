@@ -53,7 +53,14 @@ const revealObs = new IntersectionObserver(entries => {
 
 document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
 
-function showPage(id) {
+function showPage(id, fromHistory = false) {
+  if (!fromHistory && id === 'projects' && location.hash !== '#projects') {
+    location.hash = 'projects';
+    return;
+  }
+  if (!fromHistory && id !== 'projects' && /^#project(s|-\d+)$/.test(location.hash)) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const pg = document.getElementById('page-' + id);
   if (pg) pg.classList.add('active');
@@ -69,7 +76,7 @@ function showPage(id) {
   if (id === 'blog') loadPosts();
   if (id === 'library') loadReviews();
   if (id === 'about') loadAbout();
-  if (id === 'projects') loadProjects();
+  if (id === 'projects') Workshop.load();
 }
 
 // Init active nav
@@ -482,258 +489,16 @@ function filterLibrary() {
 }
 
 // ================================================================
-// PROJECTS — load from API, render as visual case-study cards,
-// click to expand into a full case-study modal.
-// ================================================================
-let projectsCache = null;
-
-async function loadProjects() {
-  const grid = document.getElementById('projectsGrid');
-  if (!grid) return;
-  try {
-    const projectTags = await apiFetch('/api/tags?scope=project').catch(() => []);
-    renderProjectTagFilters(projectTags);
-  } catch (e) { /* non-fatal: keep existing filter buttons if any */ }
-
-  if (projectsCache) { renderProjects(projectsCache); return; }
-  grid.innerHTML = '<div class="blog-loading">Loading projects…</div>';
-  try {
-    const data = await apiFetch('/api/projects');
-    projectsCache = data;
-    renderProjects(data);
-  } catch (err) {
-    renderProjectTagFilters(savedTags(portfolioData.projects));
-    renderProjects(portfolioData.projects);
+// Project URLs use database IDs so Studio reordering never changes a link.
+function followProjectLink() {
+  if (/^#project-\d+$/.test(location.hash) || location.hash === '#projects') {
+    showPage('projects', true);
+  } else if (document.getElementById('page-projects').classList.contains('active')) {
+    showPage('home', true);
   }
 }
-
-// Build the project filter chips from the live tag list.
-function renderProjectTagFilters(tags) {
-  const group = document.querySelector('.filter-group[data-project-filters]');
-  if (!group) return;
-  const html = [
-    `<button class="filter-btn active" data-pfilter="all">
-       <i data-lucide="layout-grid" style="width:11px;height:11px;"></i> All
-     </button>`,
-    ...tags.map(t => `
-      <button
-        class="filter-btn"
-        data-pfilter="${escapeAttr(t.name)}"
-        style="--tag-color:${escapeAttr(t.color)};">
-        <i data-lucide="${escapeAttr(t.icon || 'tag')}" style="width:11px;height:11px;"></i>
-        ${escapeHTML(t.name)}
-      </button>
-    `)
-  ].join('');
-  group.innerHTML = html;
-  group.querySelectorAll('[data-pfilter]').forEach(btn => {
-    btn.addEventListener('click', function () {
-      group.querySelectorAll('[data-pfilter]').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-      filterProjects();
-    });
-  });
-  window.lucide?.createIcons();
-}
-
-function projectCoverStyle(image) {
-  return image
-    ? ` style="background-image:linear-gradient(135deg,rgba(20,20,20,.10),rgba(20,20,20,.48)),url('${escapeAttr(image)}')"`
-    : '';
-}
-
-// Project detail fields are stored as Markdown. Sanitize the generated HTML
-// before rendering so an editor cannot inject executable markup into the site.
-function renderProjectMarkdown(value) {
-  const source = String(value || '');
-  if (!source) return '';
-  if (!window.marked || !window.DOMPurify) return escapeHTML(source).replace(/\n/g, '<br>');
-  return DOMPurify.sanitize(marked.parse(source));
-}
-
-function renderProjects(projects) {
-  const grid = document.getElementById('projectsGrid');
-  if (!grid) return;
-  if (!projects.length) {
-    grid.innerHTML = '<div class="no-results">No projects yet — check back soon.</div>';
-    return;
-  }
-  grid.innerHTML = projects.map((p, idx) => {
-    const images = Array.isArray(p.images) ? p.images.filter(image => typeof image === 'string') : [];
-    const tagNames = (p.tags || []).map(t => t.name);
-    const chips = (p.tech_stack || '')
-      .split(',').map(s => s.trim()).filter(Boolean).slice(0, 4)
-      .map(s => `<span class="tech-chip">${escapeHTML(s)}</span>`).join('');
-    const stat = p.results;
-    const searchText = [p.title, p.summary, p.problem, p.role, p.tech_stack, p.type_label, ...tagNames]
-      .filter(Boolean).join(' ').toLowerCase();
-
-    return `
-      <div class="project-card" data-accent="${escapeAttr(p.accent || 'indigo')}"
-           data-tags="${escapeAttr(tagNames.join(' '))}" data-text="${escapeAttr(searchText)}"
-           data-project-idx="${idx}" tabindex="0" role="button"
-           aria-label="Open case study: ${escapeAttr(p.title)}">
-        <div class="pc-cover" data-accent="${escapeAttr(p.accent || 'indigo')}"${projectCoverStyle(images[0])}>
-          ${p.type_label ? `<span class="pc-cover-tag">${escapeHTML(p.type_label)}</span>` : ''}
-        </div>
-        <div class="pc-body">
-          <div class="p-title">${escapeHTML(p.title)}</div>
-          ${p.summary ? `<div class="p-desc">${escapeHTML(p.summary)}</div>` : ''}
-          ${stat ? `
-            <div class="pc-stat">
-              <span class="pc-stat-value">${escapeHTML(stat)}</span>
-
-            </div>` : ''}
-          ${chips ? `<div class="tech-chips">${chips}</div>` : ''}
-          <div class="pc-expand">View case study <i data-lucide="arrow-up-right" style="width:11px;height:11px;"></i></div>
-        </div>
-      </div>`;
-  }).join('') + '<div class="no-results" id="noProjects" style="display:none;">No projects match that filter.</div>';
-
-  window.lucide?.createIcons();
-
-  grid.querySelectorAll('.project-card').forEach(card => {
-    const open = () => openProjectCaseStudy(projects[Number(card.dataset.projectIdx)]);
-    card.addEventListener('click', open);
-    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-  });
-
-  filterProjects();
-}
-
-function filterProjects() {
-  const tag = (document.querySelector('[data-pfilter].active') || { dataset: { pfilter: 'all' } }).dataset.pfilter;
-  const q = (document.getElementById('projectSearch')?.value || '').toLowerCase();
-  let any = false;
-  document.querySelectorAll('#projectsGrid .project-card').forEach(c => {
-    const tm = !tag || tag === 'all' || c.dataset.tags?.includes(tag);
-    const qm = !q || c.dataset.text?.includes(q) || c.querySelector('.p-title')?.textContent.toLowerCase().includes(q);
-    c.classList.toggle('hidden', !(tm && qm));
-    if (tm && qm) any = true;
-  });
-  const nr = document.getElementById('noProjects');
-  if (nr) nr.style.display = any ? 'none' : 'block';
-}
-document.getElementById('projectSearch')?.addEventListener('input', filterProjects);
-
-// ================================================================
-// PROJECT CASE STUDY MODAL — expanded, magazine-style detail view
-// ================================================================
-function featuredStudy(index) {
-  const saved = portfolioData.projects[index];
-  openProjectCaseStudy(projectsCache?.find(p => p.title === saved.title) || saved);
-}
-
-let studyTrigger;
-function openProjectCaseStudy(p) {
-  studyTrigger = document.activeElement;
-  if (!p) return;
-  let overlay = document.getElementById('caseStudyOverlay');
-  if (!overlay) {
-    overlay = document.createElement('div');
-    overlay.id = 'caseStudyOverlay';
-    overlay.className = 'cs-overlay';
-    document.body.appendChild(overlay);
-    overlay.addEventListener('click', e => { if (e.target === overlay) closeProjectCaseStudy(); });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && overlay.classList.contains('open')) closeProjectCaseStudy();
-    });
-  }
-
-  overlay.scrollTop = 0;
-  overlay.onkeydown = event => {
-    if (event.key !== 'Tab') return;
-    const controls = overlay.querySelectorAll('button, a[href]');
-    const first = controls[0], last = controls[controls.length - 1];
-    if (document.activeElement === (event.shiftKey ? first : last)) {
-      event.preventDefault();
-      (event.shiftKey ? last : first).focus();
-    }
-  };
-  const links = Array.isArray(p.links) ? p.links : [];
-  const images = Array.isArray(p.images) ? p.images.filter(image => typeof image === 'string') : [];
-  let activeImage = 0;
-  const chips = (p.tech_stack || '').split(',').map(s => s.trim()).filter(Boolean)
-    .map(s => `<span class="tech-chip">${escapeHTML(s)}</span>`).join('');
-  const linkEls = links.length
-    ? links.map(l => `
-        <a href="${escapeAttr(l.url)}" target="_blank" rel="noopener" class="p-link">
-          ${escapeHTML(l.label || 'Link')} <i data-lucide="arrow-up-right" style="width:12px;height:12px;"></i>
-        </a>`).join('')
-    : `<span style="font-size:.78rem;color:var(--subtle);">Private project</span>`;
-
-  const section = (label, body) => body ? `
-    <div class="cs-section">
-      <div class="cs-section-label">${escapeHTML(label)}</div>
-      <div class="cs-section-body">${renderProjectMarkdown(body)}</div>
-    </div>` : '';
-
-  overlay.innerHTML = `
-    <div class="cs-modal" role="dialog" aria-modal="true" aria-label="${escapeAttr(p.title)} case study">
-      <button class="cs-close" aria-label="Close case study" onclick="closeProjectCaseStudy()">
-        ×
-      </button>
-      <div class="cs-cover" data-accent="${escapeAttr(p.accent || 'indigo')}"${projectCoverStyle(images[activeImage])}>
-        ${p.type_label ? `<span class="pc-cover-tag">${escapeHTML(p.type_label)}</span>` : ''}
-        ${images.length > 1 ? `
-          <div class="cs-image-controls" aria-label="Project images">
-            <button type="button" class="cs-image-arrow" data-image-step="-1" aria-label="Previous project image">‹</button>
-            <div class="cs-image-dots">${images.map((_, index) => `<button type="button" class="cs-image-dot${index === 0 ? ' active' : ''}" data-image-index="${index}" aria-label="Show image ${index + 1}"></button>`).join('')}</div>
-            <button type="button" class="cs-image-arrow" data-image-step="1" aria-label="Next project image">›</button>
-          </div>` : ''}
-      </div>
-      <div class="cs-content">
-        <div class="p-title" style="font-size:2rem;margin-bottom:10px;">${escapeHTML(p.title)}</div>
-        ${p.summary ? `<div class="p-desc" style="font-size:0.92rem;margin-bottom:22px;">${escapeHTML(p.summary)}</div>` : ''}
-
-        <div class="cs-grid">
-          ${section('The problem', p.problem)}
-          ${section('My role', p.role)}
-        </div>
-
-        ${chips ? `
-          <div class="cs-section">
-            <div class="cs-section-label">Tech stack</div>
-            <div class="tech-chips">${chips}</div>
-          </div>` : ''}
-
-        <div class="cs-grid">
-          ${section('Results', p.results)}
-          ${section('Trade-offs', p.tradeoffs)}
-        </div>
-        ${section('Technical challenge', p.challenge)}
-
-        <div class="p-links" style="margin-top:20px;">${linkEls}</div>
-      </div>
-    </div>`;
-
-  requestAnimationFrame(() => {
-    overlay.classList.add('open');
-    overlay.querySelector('.cs-close').focus();
-  });
-  document.body.style.overflow = 'hidden';
-  const cover = overlay.querySelector('.cs-cover');
-  const showImage = index => {
-    activeImage = (index + images.length) % images.length;
-    cover.style.backgroundImage = `linear-gradient(135deg,rgba(20,20,20,.10),rgba(20,20,20,.48)),url('${images[activeImage]}')`;
-    overlay.querySelectorAll('.cs-image-dot').forEach((dot, dotIndex) => dot.classList.toggle('active', dotIndex === activeImage));
-  };
-  overlay.querySelectorAll('[data-image-index]').forEach(button => {
-    button.addEventListener('click', () => showImage(Number(button.dataset.imageIndex)));
-  });
-  overlay.querySelectorAll('[data-image-step]').forEach(button => {
-    button.addEventListener('click', () => showImage(activeImage + Number(button.dataset.imageStep)));
-  });
-  window.lucide?.createIcons();
-}
-
-function closeProjectCaseStudy() {
-  const overlay = document.getElementById('caseStudyOverlay');
-  if (!overlay) return;
-  overlay.classList.remove('open');
-  studyTrigger?.focus();
-  document.body.style.overflow = '';
-}
+window.addEventListener('hashchange', followProjectLink);
+followProjectLink();
 
 // ================================================================
 // CONTACT FORM

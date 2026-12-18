@@ -11,6 +11,7 @@
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <link rel="stylesheet" href="css/styles.css"/>
 <link rel="stylesheet" href="css/paper.css"/>
+<link rel="stylesheet" href="css/workshop.css"/>
 </head>
 <body>
 
@@ -80,19 +81,19 @@
   <section class="wrap selection">
     <header><h2>Selected work</h2><button onclick="showPage('projects')">All projects ↗</button></header>
     <div class="studies">
-      <button class="study" onclick="featuredStudy(0)">
+      <button class="study" onclick="location.hash='project-14'">
         <span class="plate art0" aria-hidden="true"></span>
         <span class="folio-label">Google · AI engineering</span>
         <strong>Multi-Agent AI Travel Planner</strong>
         <span>I shipped three agents for activities, dining and itinerary planning, with memory that keeps travel preferences across sessions.</span>
       </button>
-      <button class="study" onclick="featuredStudy(1)">
+      <button class="study" onclick="location.hash='project-15'">
         <span class="plate art1" aria-hidden="true"></span>
         <span class="folio-label">Georgia Tech · Research</span>
         <strong>Sparse Tensor Benchmark Suite</strong>
         <span>I rewrote CP-ALS to work on nonzero entries. Reconstruction error stayed below 10% in tests on 20 × 20 × 20 rank-3 tensors.</span>
       </button>
-      <button class="study" onclick="featuredStudy(3)">
+      <button class="study" onclick="location.hash='project-17'">
         <span class="plate art2" aria-hidden="true"></span>
         <span class="folio-label">MedTech Hack · Hardware</span>
         <strong>Vibroacoustic Therapy Device</strong>
@@ -227,28 +228,7 @@
 
 <!-- ============================================================== PROJECTS ============================================================== -->
 <div id="page-projects" class="page">
-  <div class="wrap">
-    <div class="eyebrow reveal">Work</div>
-    <h2 class="section-title reveal">Things I've built.</h2>
-
-    <div class="controls-bar reveal" style="margin-top:28px;">
-      <div class="filter-group" data-project-filters>
-        
-        <button class="filter-btn active" data-pfilter="all">
-          <i data-lucide="layout-grid" style="width:11px;height:11px;"></i> All
-        </button>
-      </div>
-      <div class="search-wrap">
-        <i data-lucide="search" class="s-icon" style="width:12px;height:12px;"></i>
-        <input class="search-input" type="text" placeholder="Search projects…" id="projectSearch" oninput="filterProjects()"/>
-      </div>
-    </div>
-
-    <div class="projects-grid" id="projectsGrid">
-        <div class="blog-loading">Loading projects...</div>
-      <div class="no-results" id="noProjects" style="display:none;">No projects match that filter.</div>
-    </div>
-  </div>
+  <main class="workshop"><p role="status">Loading projects…</p></main>
 </div>
 
 <!-- ============================================================== BLOG ============================================================== -->
@@ -474,6 +454,8 @@
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
 <script src="js/portfolio-data.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/workshop.js"></script>
 <script src="js/app.js"></script>
 <script>
 // ===== THEME TOGGLE =====
