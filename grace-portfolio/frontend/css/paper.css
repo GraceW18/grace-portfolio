@@ -1,6 +1,6 @@
 :root {
-  --white:#f8f4eb; --ink:#221c27; --ink2:#413845; --muted:#615767; --subtle:#6c6170;
-  --faint:#f0eae3; --border:#d6cdd0; --border2:#b7a8ba;
+  --white:#fafafa; --ink:#221c27; --ink2:#413845; --muted:#615767; --subtle:#6c6170;
+  --faint:#f0eff2; --border:#d6cdd0; --border2:#b7a8ba;
   --indigo:#573a67; --teal:#493450; --indigo-bg:#eae1ed; --teal-bg:#eae1ed;
   --green:#435634; --max:1160px;
   --font-display:Georgia,'Times New Roman',serif;

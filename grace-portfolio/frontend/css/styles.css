@@ -3,7 +3,7 @@
 /* DESIGN TOKENS — palette: colorhunt.co/palette/f3f4f4853953612d532c2c2c */
 :root {
   /* EDITORIAL PALETTE (light) */
-  --white:      #F3F4F4;   /* warm paper background        */
+  --white:      #FAFAFA;   /* neutral off-white */
   --ink:        #2C2C2C;   /* dark ink foreground          */
   --ink2:       #4A4A48;   /* medium ink text               */
   --muted:      #6E6E6B;   /* muted warm gray               */

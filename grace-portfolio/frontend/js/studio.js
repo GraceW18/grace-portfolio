@@ -47,15 +47,12 @@ function renderLogin() {
 async function login() {
 
     const password = document.getElementById("password").value;
-    console.log("Starting login...");
-    console.log("Password length:", password.length);
 
     try {
             const result = await apiFetch("/api/auth/login", {
             method: "POST",
             body: JSON.stringify({ password })
         });
-        console.log("Server returned:", result);
         localStorage.setItem("jwt", result.token);
         renderDashboard();
     } catch (err) {

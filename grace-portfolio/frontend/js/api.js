@@ -26,10 +26,11 @@ async function apiFetch(endpoint, options = {}) {
         headers
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-        throw new Error(data.error || "Request failed.");
+        const detail = data?.error || "Request failed.";
+        throw new Error(detail + " (" + (options.method || "GET") + " " + endpoint.split("?")[0] + ", HTTP " + response.status + ")");
     }
 
     return data;
