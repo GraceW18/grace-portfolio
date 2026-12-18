@@ -58,7 +58,7 @@ function showPage(id, fromHistory = false) {
     location.hash = 'projects';
     return;
   }
-  if (!fromHistory && id !== 'projects' && /^#project(s|-\d+)$/.test(location.hash)) {
+  if (!fromHistory && id !== 'projects' && /^#(projects|project-\d+|about|blog|library|contact)$/.test(location.hash)) {
     history.replaceState(null, '', location.pathname + location.search);
   }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -105,16 +105,13 @@ async function apiFetch(path, opts = {}) {
 
 async function loadAbout() {
   try {
-    const d = await apiFetch('/api/about');
-    console.log('about data:', d);
+    const [d] = await Promise.all([apiFetch('/api/about'), PortfolioSite.ready]);
     if (!d || !Object.keys(d).length) return; // keep hardcoded HTML as fallback
     // Bio
-    console.log('rendering bio...');
     const bioEl = document.querySelector('.about-bio');
-    if (bioEl && d.bio?.length)
+    if (bioEl && Array.isArray(d.bio))
       bioEl.innerHTML = d.bio.map(p => `<p>${escapeHTML(p)}</p>`).join('');
     // Skills
-    console.log('rendering skills...');
     const SKILL_MAP = {languages:'Languages','frameworks':'Frameworks &amp; Libraries','tools':'Tools &amp; Platforms'};
     if (d.skills) {
       document.querySelectorAll('.skills-group').forEach((group, i) => {
@@ -125,7 +122,6 @@ async function loadAbout() {
       });
     }
     // Currently — 4 cols
-    console.log('rendering currently...');
     const nowGrid = document.querySelector('.now-grid');
     const COL_KEYS = ['reading','listening','watching','working'];
     const COL_LABELS = ['Reading','Listening to','Watching','Working On'];
@@ -135,7 +131,7 @@ async function loadAbout() {
         const entries = d.currently[key] || [];
         return `<div class="now-col">
           <div class="now-col-label">
-            <i data-lucide="${COL_ICONS[i]}" style="width:12px;height:12px;"></i> ${COL_LABELS[i]}
+            <i data-lucide="${COL_ICONS[i]}" style="width:12px;height:12px;"></i> ${escapeHTML(PortfolioSite.copy[key] ?? COL_LABELS[i])}
           </div>
           ${entries.map(e => {
             const title = typeof e === 'string' ? e : e.title;
@@ -150,9 +146,8 @@ async function loadAbout() {
       window.lucide?.createIcons();
     }
     // Experience
-    console.log('rendering experience...');
     const tlEl = document.querySelector('.timeline');
-    if (tlEl && d.experience?.length) {
+    if (tlEl && Array.isArray(d.experience)) {
       const BADGE_CLASS = {Internship:'tb-work',Research:'tb-research',Policy:'tb-research',Hackathon:'tb-project',Education:'tb-research',Other:'tb-project'};
       const existingEyebrow = tlEl.querySelector('.eyebrow').outerHTML;
       tlEl.innerHTML = existingEyebrow + d.experience.map(e => `
@@ -167,17 +162,15 @@ async function loadAbout() {
         tlEl.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
     }
     // Hobbies
-    console.log('rendering hobbies...');
     const hobbyCards = document.querySelector('.hobby-cards');
-    console.log('hobbyCards el:', hobbyCards, 'hobbies:', d.hobbies);
-    if (hobbyCards && d.hobbies?.length) {
+    if (hobbyCards && Array.isArray(d.hobbies)) {
       hobbyCards.innerHTML = d.hobbies.map((h, i) => `
           <div class="hobby-card reveal" style="transition-delay:${.05*i}s">
               <div class="hobby-card-icon"><i data-lucide="${escapeAttr(h.icon||'star')}" style="width:18px;height:18px;"></i></div>
               <div class="hobby-card-name">${escapeHTML(h.name)}</div>
               <div class="hobby-card-note">${escapeHTML(h.note||'')}</div>
           </div>`).join('');
-      lucide.createIcons({ nameAttr: 'data-lucide', attrs: {}, nodes: [...hobbyCards.querySelectorAll('[data-lucide]')] });
+      window.lucide?.createIcons({ nameAttr: 'data-lucide', attrs: {}, nodes: [...hobbyCards.querySelectorAll('[data-lucide]')] });
       hobbyCards.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
     }
   } catch(err) {
@@ -493,6 +486,8 @@ function filterLibrary() {
 function followProjectLink() {
   if (/^#project-\d+$/.test(location.hash) || location.hash === '#projects') {
     showPage('projects', true);
+  } else if (/^#(about|blog|library|contact)$/.test(location.hash)) {
+    showPage(location.hash.slice(1), true);
   } else if (document.getElementById('page-projects').classList.contains('active')) {
     showPage('home', true);
   }
@@ -517,7 +512,11 @@ async function submitContact() {
     okEl.style.display = 'block';
     setTimeout(() => okEl.style.display = 'none', 4000);
   } catch (err) {
-    errEl.innerHTML = 'Message not sent. Please email <a href="mailto:gwang426@gatech.edu">gwang426@gatech.edu</a> directly.';
+    errEl.textContent = 'Message not sent. Please try again.';
+    const email = document.querySelector('.c-link[href^="mailto:"]');
+    if (email && !email.hidden) {
+      errEl.append(' Or email ', email.cloneNode(true));
+    }
     errEl.style.display = 'block';
   }
 }

@@ -19,7 +19,7 @@ function renderDashboardHome() {
     );
     content.innerHTML = `
         <div class="dashboard-header">
-            <h1>${greeting}, Grace! </h1>
+            <h1>${greeting}! </h1>
             <p>${today}</p>
         </div>
         <section class="overview-grid">
@@ -65,12 +65,20 @@ function renderDashboardHome() {
             </div>
         </section>
         <section class="recent-section">
-            <h2>Recent Activity</h2>
+            <h2>Workshop</h2>
             <ul id="recentActivity">
-                <li>Studio initialized.</li>
+                <li>Loading featured project…</li>
             </ul>
         </section>
     `;
+    document.getElementById('newProjectBtn').onclick = () => renderProjectEditor();
+    document.getElementById('newPostBtn').onclick = () => Blog.renderEditor();
+    document.getElementById('newBookBtn').onclick = () => renderReviewEditor();
+    document.getElementById('editCurrentBtn').onclick = async () => {
+        await AboutEditor.renderAboutEditor();
+        document.getElementById('section-currently')?.scrollIntoView();
+    };
+    document.getElementById('manageTagsBtn').onclick = () => TagManager.renderTagManager();
     loadDashboardStats();
 }
 
@@ -80,6 +88,9 @@ async function loadDashboardStats() {
         const tags = await apiFetch("/api/tags");
         const books = await apiFetch("/api/reviews");
         const projects = await apiFetch("/api/projects");
+        if (!document.getElementById('stat-posts')) return;
+        const lead = projects.find(p => p.featured) || projects[0];
+        document.querySelector('#recentActivity li').textContent = lead ? 'Featured: '+lead.title : 'No projects yet.';
         document.getElementById("stat-posts").textContent =
             posts.length;
         document.getElementById("stat-books").textContent =
@@ -87,8 +98,9 @@ async function loadDashboardStats() {
         document.getElementById("stat-projects").textContent = projects.length;
         document.getElementById("stat-tags").textContent =
             tags.length;
-        document.getElementById("stat-messages").textContent =
-            "--";
+        const counter = document.getElementById('stat-messages');
+        const messages = await apiFetch('/api/contact');
+        counter.textContent = messages.length;
     }
     catch (err) {
         console.error(err);

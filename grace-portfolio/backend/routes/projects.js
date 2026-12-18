@@ -11,6 +11,17 @@ const crypto = require('crypto');
 const verifyJWT = require('../middleware/verifyJWT');
 const db = require('../db/client');
 
+function validPresentation(value) {
+    if (value === undefined) return true;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    return Object.entries(value).every(([key, val]) => {
+        if (key === 'puzzle') return Number.isInteger(val) && val >= 0 && val < 8;
+        if (key === 'art') return ['0','1','2','puzzle'].includes(val);
+        return ['label','topics','homeLabel','homeSummary','flow'].includes(key)
+            && typeof val === 'string' && val.length <= 4000;
+    });
+}
+
 const VALID_ACCENTS = ['indigo', 'teal'];
 const IMAGE_PREFIX = '/api/projects/images/';
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -47,7 +58,9 @@ router.get('/', async (_req, res, next) => {
             SELECT
                 p.id, p.title, p.summary, p.problem, p.role, p.tech_stack,
                 p.results, p.tradeoffs, p.challenge, p.type_label, p.accent,
-                p.links, p.images, p.display_order, p.created_at,
+                p.links, p.images, p.display_order, p.created_at, p.presentation,
+                p.id = COALESCE((SELECT featured_id FROM site_settings WHERE id=1),
+                  (SELECT id FROM projects ORDER BY display_order, created_at DESC, id LIMIT 1)) AS featured,
                 COALESCE(
                     jsonb_agg(
                         json_build_object('name', t.name, 'color', t.color, 'icon', t.icon)
@@ -59,7 +72,7 @@ router.get('/', async (_req, res, next) => {
             LEFT JOIN project_tags pt ON p.id = pt.project_id
             LEFT JOIN tags t ON pt.tag_id = t.id
             GROUP BY p.id
-            ORDER BY p.display_order ASC, p.created_at DESC
+            ORDER BY p.display_order ASC, p.created_at DESC, p.id
         `);
         res.json(rows);
     } catch (err) { next(err); }
@@ -92,6 +105,8 @@ router.post('/', verifyJWT, async (req, res, next) => {
     } = req.body || {};
 
     if (!title) return res.status(400).json({ error: 'title is required.' });
+    if (!validPresentation(req.body?.presentation)) return res.status(400).json({error:'Check the project display settings.'});
+    const presentation = JSON.stringify(req.body?.presentation);
     const safeAccent = VALID_ACCENTS.includes(accent) ? accent : 'indigo';
     const safeImages = normalizeImages(images, null);
     if (!safeImages) return res.status(400).json({ error: 'images must be a unique list of up to 12 uploaded project images.' });
@@ -99,12 +114,12 @@ router.post('/', verifyJWT, async (req, res, next) => {
     try {
         const { rows } = await db.query(
             `INSERT INTO projects
-                (title, summary, problem, role, tech_stack, results, tradeoffs, challenge, type_label, accent, links, images, display_order)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *`,
+                (title, summary, problem, role, tech_stack, results, tradeoffs, challenge, type_label, accent, links, images, display_order, presentation)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
             [
                 title, summary || '', problem || '', role || '', tech_stack || '',
                 results || '', tradeoffs || '', challenge || '', type_label || '',
-                safeAccent, JSON.stringify(links || []), JSON.stringify(safeImages), display_order ?? 0
+                safeAccent, JSON.stringify(links || []), JSON.stringify(safeImages), display_order ?? 0, presentation
             ]
         );
         const projectId = rows[0].id;
@@ -131,6 +146,8 @@ router.put('/:id', verifyJWT, async (req, res, next) => {
         results, tradeoffs, challenge, type_label,
         accent, links = [], images = [], display_order, tags = []
     } = req.body || {};
+    if (!validPresentation(req.body?.presentation)) return res.status(400).json({error:'Check the project display settings.'});
+    const presentation = JSON.stringify(req.body?.presentation);
     const safeAccent = VALID_ACCENTS.includes(accent) ? accent : 'indigo';
     const safeImages = normalizeImages(images, id);
     if (!safeImages) return res.status(400).json({ error: 'images must be a unique list of up to 12 uploaded project images.' });
@@ -148,12 +165,12 @@ router.put('/:id', verifyJWT, async (req, res, next) => {
             `UPDATE projects SET
                 title=$1, summary=$2, problem=$3, role=$4, tech_stack=$5,
                 results=$6, tradeoffs=$7, challenge=$8, type_label=$9,
-                accent=$10, links=$11, images=$12, display_order=$13
+                accent=$10, links=$11, images=$12, display_order=$13, presentation=COALESCE($15,presentation)
              WHERE id=$14 RETURNING *`,
             [
                 title, summary || '', problem || '', role || '', tech_stack || '',
                 results || '', tradeoffs || '', challenge || '', type_label || '',
-                safeAccent, JSON.stringify(links || []), JSON.stringify(safeImages), display_order ?? 0, id
+                safeAccent, JSON.stringify(links || []), JSON.stringify(safeImages), display_order ?? 0, id, presentation
             ]
         );
         await db.query('DELETE FROM project_tags WHERE project_id = $1', [id]);

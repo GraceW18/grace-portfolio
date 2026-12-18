@@ -1,30 +1,20 @@
 const Workshop = (() => {
   const host = document.querySelector('#page-projects');
   const root = host.querySelector('.workshop');
-  const styles = [
-    [20, 'Health tech · Android', 'Heart', ['Apps']],
-    [7, 'Full-stack · Django', 'Projector', ['Apps']],
-    [14, 'AI · Google', 'Monoplane', ['AI']],
-    [15, 'Research · Georgia Tech', 'Puzzle cube', ['Research','Systems']],
-    [16, 'Systems · Java', 'Cabinet', ['Systems']],
-    [17, 'Hardware · MedTech Hack', 'Music box', ['Hardware']],
-    [18, 'Web app · AI', 'Coin bank', ['Apps','AI']],
-    [19, 'Research · Policy', 'Typewriter', ['Research']]
-  ];
-  const escape = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-  const modelFor = p => styles.findIndex(style => style[0] === p.id);
-  const label = p => styles[modelFor(p)]?.[1] || p.type_label || 'Project';
+  const puzzles = ['Heart','Projector','Monoplane','Puzzle cube','Cabinet','Music box','Coin bank','Typewriter'];
+  const modelFor = p => p.presentation?.puzzle ?? 3;
+  const label = p => p.presentation?.label || p.type_label || 'Project';
   function topics(p) {
-    if (p.id === 19) return ['Research'];
     const assigned = (p.tags || []).map(t => t.name).filter(Boolean);
-    const defaults = styles[modelFor(p)]?.[3] || (p.type_label || '').split(/[·/]/).map(s => s.trim()).filter(Boolean);
-    return [...new Set([...defaults, ...assigned])];
+    const extra = (p.presentation?.topics || '').split(',').map(t => t.trim()).filter(Boolean);
+    return [...new Set([...extra, ...assigned])];
   }
+  const escape = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   let data, pending, category = 'All work', query = '', lastScroll = 0;
   let saved = false;
   function board(p) {
     const i = modelFor(p);
-    return `<figure class="board"><div class="legend"><span>Fig. ${String(data.indexOf(p)+1).padStart(2,'0')} / ${styles[i]?.[2] || 'Puzzle cube'}</span><span>Assembly drawing</span></div>
+    return `<figure class="board"><div class="legend"><span>Fig. ${String(data.indexOf(p)+1).padStart(2,'0')} / ${puzzles[i] || 'Puzzle cube'}</span><span>Assembly drawing</span></div>
       ${drawPuzzle(i < 0 ? 3 : i)}
       <figcaption class="legend"><span class="mode">Blueprint</span><button aria-pressed="false">Show wood</button></figcaption></figure>`;
   }
@@ -45,17 +35,17 @@ const Workshop = (() => {
   }
   const link = p => '#project-' + p.id;
   function archive() {
-    const lead = data.find(p => p.id === 14) || data[0];
+    const lead = data.find(p => p.featured) || data[0];
     const filters = ['All work', ...new Set(data.flatMap(topics))];
     if (!filters.includes(category)) category = 'All work';
-    root.innerHTML = `<div class="title flex"><h1>The <em>Workshop</em></h1>
+    root.innerHTML = `<div class="title flex"><h1>${PortfolioSite.heading()}</h1>
       <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input type="search" aria-label="Search projects" placeholder="Search projects"></label></div>
       <div class="tools" role="group" aria-label="Filter by topic">${filters.map(t => '<button>'+escape(t)+'</button>').join('')}</div>
       ${saved ? '<p>Showing saved projects while the live collection is unavailable.</p>' : ''}
       <div id="lead">${lead ? `<div class="feature">${board(lead)}<div>
-      <div class="tag">Featured build / ${escape(label(lead))}</div><h2>${escape(lead.title)}</h2>
+      <div class="tag">${escape(PortfolioSite.copy.featureLabel)} / ${escape(label(lead))}</div><h2>${escape(lead.title)}</h2>
       <p>${escape(lead.summary)}</p><div class="stack">${escape(lead.tech_stack?.split(',').join(' ·'))}</div>
-      <a class="primary" href="${link(lead)}">View case study ↗</a></div></div>` : ''}</div>
+      <a class="primary" href="${link(lead)}">${escape(PortfolioSite.copy.caseButton)}</a></div></div>` : ''}</div>
       <div class="archive flex"><h2>All builds</h2><span class="mono" role="status"></span></div><div id="builds"></div>`;
     wire();
     const input = root.querySelector('input');
@@ -67,7 +57,7 @@ const Workshop = (() => {
   function filter() {
     const all = category === 'All work' && !query.trim();
     root.querySelector('#lead').hidden = !all;
-    root.querySelector('.archive h2').textContent = all ? 'All builds' : 'Results';
+    root.querySelector('.archive h2').textContent = all ? PortfolioSite.copy.archiveTitle : 'Results';
     root.querySelectorAll('.tools button').forEach(b => b.setAttribute('aria-pressed',b.textContent === category));
     const found = data.filter(p => (category === 'All work' || topics(p).includes(category)) &&
       [p.title,p.summary,p.role,p.problem,p.results,p.tech_stack,p.type_label,label(p),...topics(p)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
@@ -87,7 +77,9 @@ const Workshop = (() => {
     return '<p>'+escape(text).replaceAll('\n','<br>')+'</p>';
   }
   function results(p) {
-    const text = (p.results || '').replace(/^GT Movies Store Description:\s*/i,'');
+    const raw = p.results || '';
+    const prefix = p.title + ' Description:';
+    const text = raw.startsWith(prefix) ? raw.slice(prefix.length).trim() : raw;
     const parts = text.split(/^\d+\.\s+/m);
     if (parts.length < 2) return prose(text);
     const intro = parts.shift().trim().replace(/\s+-$/,':');
@@ -113,8 +105,10 @@ const Workshop = (() => {
       const src = url.startsWith('/api/') && typeof BASE_URL !== 'undefined' ? BASE_URL + url : url;
       return `<button type="button" aria-haspopup="dialog"><img alt="${escape(p.title)} interface, screenshot ${i+1}" src="${escape(src)}"></button>`;
     }).join('');
-    const diagram = p.id === 14 ? '<div class="agent-path"><span>Travel preferences</span><span aria-hidden="true">→</span><strong>Activities agent<br>Dining agent</strong><span aria-hidden="true">→</span><strong>Itinerary agent</strong></div>' : '';
-    root.innerHTML = `<div class="case"><a class="back" href="#projects">← Back to the workshop</a>
+    const steps = (p.presentation?.flow || '').split('→').map(s => s.trim()).filter(Boolean);
+    const diagram = steps.length ? '<div class="agent-path">' + steps.map(step =>
+      '<strong>' + escape(step).replaceAll(' / ', '<br>') + '</strong>').join('<span aria-hidden="true">→</span>') + '</div>' : '';
+    root.innerHTML = `<div class="case"><a class="back" href="#projects">← Back to projects</a>
       <div class="feature"><div><div class="tag">${escape(label(p))}</div>
       <h1>${escape(p.title)}</h1><div class="intro" aria-label="Description">${prose(p.summary)}</div></div>${board(p)}</div>
       ${section('The problem',prose(p.problem))}
@@ -124,7 +118,7 @@ const Workshop = (() => {
       ${section('Trade-offs',prose(p.tradeoffs))}
       ${section('Technical challenge',prose(p.challenge))}
       ${section('Links','<div class="links">'+projectLinks(p)+'</div>')}
-      <div class="flex foot"><a href="#projects">← All builds</a>${next!==p ? `<a href="${link(next)}">Next: ${escape(next.title)} →</a>` : ''}</div></div>`;
+      <div class="flex foot"><a href="#projects">← ${escape(PortfolioSite.copy.archiveTitle)}</a>${next!==p ? `<a href="${link(next)}">Next: ${escape(next.title)} →</a>` : ''}</div></div>`;
     root.querySelectorAll('.gallery button').forEach(button => {
       button.onclick = () => {
         const dialog = document.createElement('dialog');
@@ -143,7 +137,7 @@ const Workshop = (() => {
     if (e.target.closest('a[href^="#project-"]') && !root.querySelector('.case')) lastScroll = scrollY;
   });
   async function load() {
-    if (!data || saved) {
+    if (!data || saved || location.hash === '#projects') {
       pending ||= apiFetch('/api/projects').then(rows => {
         data = rows;
         saved = false;
@@ -151,7 +145,7 @@ const Workshop = (() => {
         data = portfolioData.projects;
         saved = true;
       }).finally(() => { pending = null; });
-      await pending;
+      await Promise.all([pending, PortfolioSite.ready]);
     }
     if (!host.classList.contains('active')) return;
     const p = data.find(item => link(item) === location.hash);

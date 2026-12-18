@@ -21,11 +21,25 @@ async function loadProjectsTable() {
             <table class="studio-table">
                 <thead><tr>
                     <th>Order</th><th>Title</th><th>Type</th>
-                    <th>Tags</th><th>Accent</th><th></th>
+                    <th>Tags</th><th>Workshop</th><th>Actions</th>
                 </tr></thead>
                 <tbody>${projects.map(createProjectRow).join("")}</tbody>
             </table>`;
         if (window.lucide) lucide.createIcons();
+        table.querySelectorAll('.feature-project:not(:disabled)').forEach(button => {
+            button.onclick = async () => {
+                const id = Number(button.dataset.id);
+                table.querySelectorAll('.feature-project').forEach(b => b.disabled = true);
+                button.textContent = 'Saving…';
+                try {
+                    await apiFetch('/api/site/featured', {method:'PUT',body:JSON.stringify({id})});
+                    if (table.isConnected) await loadProjectsTable();
+                } catch (err) {
+                    alert(err.message);
+                    if (table.isConnected) await loadProjectsTable();
+                }
+            };
+        });
         table.querySelectorAll(".editProject").forEach(btn => {
             btn.onclick = () => {
                 const id = Number(btn.dataset.id);
@@ -39,7 +53,7 @@ async function loadProjectsTable() {
                 const p = projects.find(p => p.id === id);
                 const confirmed = await AdminUI.confirm(
                     "Delete Project",
-                    `<strong>${pEsc(p.title)}</strong><br><br>This cannot be undonw.`
+                    `<strong>${pEsc(p.title)}</strong><br><br>This cannot be undone.`
                 );
                 if (!confirmed) return;
                 try {
@@ -64,7 +78,7 @@ function createProjectRow(p) {
             <td><strong>${pEsc(p.title)}</strong><br><span style="color:var(--muted);font-size:.8rem;">${pEsc(p.summary||'')}</span></td>
             <td><span style="font-size:.72rem;color:var(--muted);">${pEsc(p.type_label||'')}</span></td>
             <td>${tagChips}</td>
-            <td><span class="b-tag" style="text-transform:capitalize;">${pEsc(p.accent||'indigo')}</span></td>
+            <td><button class="feature-project" data-id="${p.id}" aria-label="${p.featured?'Featured':'Set as featured'}: ${pEsc(p.title)}" ${p.featured?'disabled':''}>${p.featured?'★ Featured':'☆ Set as featured'}</button></td>
             <td class="studio-row-actions">
                 <button class="editProject" data-id="${p.id}">Edit</button>
                 <button class="deleteProject danger" data-id="${p.id}">Delete</button>
@@ -75,7 +89,8 @@ function createProjectRow(p) {
 async function renderProjectEditor(project = null) {
     const content = document.getElementById("studio-content");
     const isEdit = !!project;
-    const links = Array.isArray(project?.links) ? project.links : [];
+    const links = Array.isArray(project?.links) ? project.links : project?.links ? [project.links] : [];
+    const display = project?.presentation || {};
     let images = Array.isArray(project?.images) ? [...project.images] : [];
     const markdownHint = '<span style="color:var(--muted);font-weight:400;">Markdown supported</span>';
 
@@ -90,9 +105,26 @@ async function renderProjectEditor(project = null) {
                 <label>One-sentence Summary (project goal)</label>
                 <input id="pjSummary" placeholder="What does this project do, in one sentence?" value="${pAttr(project?.summary || '')}">
 
-                <label>Type / Kicker <span style="color:var(--muted);font-weight:400;">(shown above the title, e.g. "AI / Backend - Google")</span></label>
+                <label>Type / Default label <span style="color:var(--muted);font-weight:400;">(used when Workshop label is blank)</span></label>
                 <input id="pjType" value="${pAttr(project?.type_label || '')}">
 
+                <details class="presentation-fields">
+                    <summary>Workshop and homepage display</summary>
+                    <label for="shortLabel">Workshop label (defaults to Type)</label>
+                    <input id="shortLabel" value="${pAttr(display.label)}">
+                    <label for="topics">Extra topics, comma separated (shown with project tags)</label>
+                    <input id="topics" value="${pAttr(display.topics)}">
+                    <label for="puzzle">Blueprint and wooden puzzle</label>
+                    <select id="puzzle">${['Heart','Projector','Monoplane','Puzzle cube','Cabinet','Music box','Coin bank','Typewriter'].map((v,i)=>`<option value="${i}" ${i===(display.puzzle??3)?'selected':''}>${v}</option>`).join('')}</select>
+                    <label for="flow">Optional results diagram (separate steps with →)</label>
+                    <input id="flow" value="${pAttr(display.flow)}">
+                    <label for="homeLabel">Homepage label (optional)</label>
+                    <input id="homeLabel" value="${pAttr(display.homeLabel)}">
+                    <label for="homeSummary">Homepage summary (blank uses project summary)</label>
+                    <textarea id="homeSummary">${pEsc(display.homeSummary)}</textarea>
+                    <label for="art">Homepage illustration</label>
+                    <select id="art">${['puzzle','0','1','2'].map((key,i)=>`<option value="${key}" ${key===(display.art??'puzzle')?'selected':''}>${['Project blueprint','Paper plane','Tensor','Waveform'][i]}</option>`).join('')}</select>
+                </details>
                 <label>The Problem <span style="color:var(--muted);font-weight:400;">what issue this solves, or why you built it · </span>${markdownHint}</label>
                 <textarea id="pjProblem" rows="3">${pEsc(project?.problem || '')}</textarea>
                 
@@ -118,7 +150,7 @@ async function renderProjectEditor(project = null) {
                     ).join('')}
                 </select>
 
-                <label>Display Order <span style="color:var(--muted);font-weight:400;">(lowershows first)</span></label>
+                <label>Display Order <span style="color:var(--muted);font-weight:400;">(lower shows first)</span></label>
                 <input id="pjOrder" type="number" value="${project?.display_order ?? 0}">
 
                 <label>Links</label>
@@ -265,7 +297,7 @@ async function renderProjectEditor(project = null) {
                 ${summary ? `<div class="p-desc">${pEsc(summary)}</div>` : ''}
                 ${chips ? `<div class="tech-chips">${chips}</div>` : ''}
             </div>
-            <p style="color:var(--muted);font-size:.78rem;margin-top:10px;">Live preview of the card header. Full details (Problem, Role, Results, Trade-offs, Challenge) expand on the public page.</p>
+            <p style="color:var(--muted);font-size:.78rem;margin-top:10px;">Project summary. Choose a puzzle and edit topic filters under Workshop and homepage display.</p>
         `;
     }
     ["pjTitle", "pjType", "pjSummary", "pjStack", "pjAccent"].forEach(id =>
@@ -292,14 +324,18 @@ async function publishProject() {
     const links = [...document.querySelectorAll("#pjLinks .pj-link-row")].map(row => ({
         label: row.querySelector(".pjLinkLabel").value.trim(),
         url: row.querySelector(".pjLinkUrl").value.trim()
-    })).filter(l => l.label && l.url);
+    })).filter(l => l.label || l.url);
     let images = [];
     try { images = JSON.parse(document.getElementById('pjImages').dataset.images || '[]'); }
     catch { images = []; }
 
     if (!title) { alert("Project title is required."); return; }
 
+    const value = id => document.getElementById(id).value.trim();
+    const presentation = {label:value('shortLabel'),topics:value('topics'),puzzle:Number(value('puzzle')),
+        flow:value('flow'),homeLabel:value('homeLabel'),homeSummary:value('homeSummary'),art:value('art')};
     const payload = {
+        presentation,
         title, summary, type_label, problem, role, tech_stack,
         results, tradeoffs, challenge, accent, links, images, display_order, tags
     }

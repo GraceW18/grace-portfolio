@@ -18,7 +18,7 @@ async function renderAboutEditor() {
     content.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">
             <h1 style="margin:0;">About Page</h1>
-            <button class="primary" id="saveAbout">Save All Changes</button>
+            <button disabled class="primary" id="saveAbout">Save All Changes</button>
         </div>
         <div id="aboutStatus" style="display:none;margin-bottom:16px;padding:10px 14px;border-radius:4px;font-size:.85rem;"></div>
 
@@ -36,6 +36,7 @@ async function renderAboutEditor() {
         populateCurrently(data.currently || {});
         populateExperience(data.experience || []);
         populateHobbies(data.hobbies || []);
+        document.getElementById("saveAbout").disabled=false;
     } catch (err) {
         showAboutStatus("Couldn't load about data: " + err.message, "error");
     }

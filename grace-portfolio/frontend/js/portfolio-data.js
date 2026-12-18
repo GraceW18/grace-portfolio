@@ -3,6 +3,8 @@ const portfolioData = {
   "projects": [
     {
       "id": 20,
+      "presentation": {"label": "Health tech · Android", "puzzle": 0, "topics": "Apps"},
+      "featured": false,
       "title": "ITER",
       "summary": "A precision-medicine platform that turns one-minute daily check-ins into clear, AI-assisted health insights that help patients, doctors, and trusted supporters to understand medication response.",
       "problem": "Patients often struggle to track daily side effects, mood changes, physical well-being, and medication adherence consistently between medical appointments, leading to fragmented communication with doctors and a lack of support from family or caregivers",
@@ -29,6 +31,8 @@ const portfolioData = {
     },
     {
       "id": 7,
+      "presentation": {"label": "Full-stack · Django", "puzzle": 1, "topics": "Apps"},
+      "featured": false,
       "title": "GT Movies Store",
       "summary": "A Django-based movie e-commerce platform where users browse, review, and purchase movies, deployed live on PythonAnywhere.",
       "problem": "Built as a coursework project to apply full-stack web development fundamentals, like user authentication, relational data modeling, CRUD operations, and cloud deployment.",
@@ -58,6 +62,8 @@ const portfolioData = {
     },
     {
       "id": 14,
+      "presentation": {"label": "AI · Google", "puzzle": 2, "topics": "AI", "homeLabel": "Google · AI engineering", "homeSummary": "I shipped three agents for activities, dining and itinerary planning, with memory that keeps travel preferences across sessions.", "art": "0", "flow": "Travel preferences → Activities agent / Dining agent → Itinerary agent"},
+      "featured": true,
       "title": "Multi-Agent AI Travel Planner",
       "summary": "A conversational travel planner that builds personalized, memory-aware itineraries end-to-end.",
       "problem": "Trip planning is a hassle when going through a dozen tabs and manual research. Travelers need\r\n    one assistant that remembers preferences across a whole conversation and turns them into a real\r\n    itinerary.",
@@ -78,6 +84,8 @@ const portfolioData = {
     },
     {
       "id": 15,
+      "presentation": {"label": "Research · Georgia Tech", "puzzle": 3, "topics": "Research, Systems", "homeLabel": "Georgia Tech · Research", "homeSummary": "I rewrote CP-ALS to work on nonzero entries. Reconstruction error stayed below 10% in tests on 20 × 20 × 20 rank-3 tensors.", "art": "1"},
+      "featured": false,
       "title": "Sparse Tensor Benchmark Suite",
       "summary": "Extended an open-source Python benchmark suite for CP-ALS decomposition on sparse 3rd-order tensors.",
       "problem": "Existing CP-ALS benchmarks assumed dense tensors, so runtime scaled with total tensor size instead of actual data volume — unusable for the sparse, high-dimensional data common in real research.",
@@ -101,6 +109,8 @@ const portfolioData = {
     },
     {
       "id": 16,
+      "presentation": {"label": "Systems · Java", "puzzle": 4, "topics": "Systems"},
+      "featured": false,
       "title": "NoSQL Database Engine",
       "summary": "A custom Java NoSQL engine modeled after Amazon DynamoDB, built from the data structures up.",
       "problem": "Coursework challenge: implement the core primitives (hashing, ordered range queries, eviction) that make a NoSQL key-value store viable at scale, without relying on a library.",
@@ -121,6 +131,8 @@ const portfolioData = {
     },
     {
       "id": 17,
+      "presentation": {"label": "Hardware · MedTech Hack", "puzzle": 5, "topics": "Hardware", "homeLabel": "MedTech Hack · Hardware", "homeSummary": "In 36 hours, I built the Flask backend and live sensor dashboard for a TMJ wearable. Our team placed fifth.", "art": "2"},
+      "featured": false,
       "title": "Vibroacoustic Therapy Device",
       "summary": "A low-cost wearable delivering vibroacoustic therapy for TMJ disorder.",
       "problem": "Clinical TMJ therapy devices cost thousands of dollars, putting them out of reach for most of the 11–12 million people in the U.S. with the disorder.",
@@ -142,6 +154,8 @@ const portfolioData = {
     },
     {
       "id": 18,
+      "presentation": {"label": "Web app · AI", "puzzle": 6, "topics": "Apps, AI"},
+      "featured": false,
       "title": "Prospera",
       "summary": "A web app providing personalized investing suggestions paired with an AI budgeting chatbot for first-time investors.",
       "problem": "First-time investors are often intimidated by financial jargon and don't know where to start — they need plain-language guidance tied to their actual funds and goals.",
@@ -163,6 +177,8 @@ const portfolioData = {
     },
     {
       "id": 19,
+      "presentation": {"label": "Research · Policy", "puzzle": 7, "topics": "Research"},
+      "featured": false,
       "title": "AI Disinformation Policy Memo",
       "summary": "A peer-reviewed policy memo on AI-enhanced disinformation threats to critical infrastructure.",
       "problem": "AI is lowering the cost of producing convincing disinformation targeting CISA-defined critical infrastructure, and federal policy hasn't kept pace with the threat.",

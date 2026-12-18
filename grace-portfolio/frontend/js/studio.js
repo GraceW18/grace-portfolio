@@ -1,4 +1,4 @@
-/* Grace Studio */
+/* Portfolio Studio */
 document.addEventListener("DOMContentLoaded", initializeStudio);
 function initializeStudio() {
     const token = localStorage.getItem("jwt");
@@ -16,7 +16,7 @@ function renderLogin() {
     app.innerHTML = `
         <div class="login-page">
             <div class="login-card">
-                <h1>Grace Studio</h1>
+                <h1>Portfolio Studio</h1>
                 <p>
                     Sign in to manage your portfolio.
                 </p>
@@ -73,11 +73,12 @@ function renderDashboard() {
         <div class="studio-layout">
             <aside class="studio-sidebar">
                 <h2>
-                    Grace Studio
+                    Portfolio Studio
                 </h2>
                 <button data-page="dashboard">
                     Dashboard
                 </button>
+                <button data-page="site">Site content</button>
                 <button data-page="blog">
                     Blog
                 </button>
@@ -131,6 +132,9 @@ function renderDashboard() {
                     break;
                 case "tags":
                     TagManager.renderTagManager();
+                    break;
+                case "site":
+                    renderSiteEditor();
                     break;
                 case "about":
                     AboutEditor.renderAboutEditor();

@@ -51,6 +51,7 @@ app.use('/api/posts',   require('./routes/posts'));
 app.use('/api/tags',    tags);
 app.use('/api/reviews', require('./routes/reviews'));
 app.use('/api/projects', require('./routes/projects'));
+app.use('/api/site', require('./routes/site'));
 app.use('/api/about', require('./routes/about'));
 app.use('/api/contact', require('./routes/contact'));
 
