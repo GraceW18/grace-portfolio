@@ -1,45 +1,18 @@
-/**
- * db/client.js
- *
- * A singleton pg Pool that reads the DATABASE_URL environment variable.
- * Works with any Postgres-compatible provider: Supabase, Neon, Railway,
- * Render, or a self-hosted instance.
- *
- * Usage:
- *   const db = require('../db/client');
- *   const { rows } = await db.query('SELECT * FROM posts');
- *
- * Supabase connection string format:
- *   postgresql://postgres:[password]@db.[ref].supabase.co:5432/postgres
- *
- * Add to .env:
- *   DATABASE_URL=postgresql://...
- */
-
 const { Pool } = require('pg');
 
-let pool = null;
-
+let pool;
 function getPool() {
   if (pool) return pool;
   const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error('DATABASE_URL environment variable is not set.');
-  }
+  if (!connectionString) throw new Error('DATABASE_URL is required');
   const url = new URL(connectionString);
+  const local = ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
+  if (!local) url.searchParams.set('sslmode', 'verify-full');
   pool = new Pool({
-    user: url.username,
-    password: url.password,
-    host: url.hostname,
-    port: Number(url.port),
-    database: url.pathname.slice(1),
-    ssl: {
-      rejectUnauthorized: false,
-    },
+    connectionString: url.href, max: 4,
+    connectionTimeoutMillis: 10000, idleTimeoutMillis: 15000
   });
-  pool.on('error', (err) => {
-    console.error('Unexpected pg pool error:', err);
-  });
+  pool.on('error', err => console.error('Database connection lost', err.code));
   return pool;
 }
 

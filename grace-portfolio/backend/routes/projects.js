@@ -12,8 +12,8 @@ const verifyJWT = require('../middleware/verifyJWT');
 const db = require('../db/client');
 
 const VALID_ACCENTS = ['indigo', 'teal'];
-const PROJECT_IMAGES_BUCKET = 'project-images';
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_PREFIX = '/api/projects/images/';
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const IMAGE_EXTENSIONS = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
@@ -22,47 +22,23 @@ const IMAGE_EXTENSIONS = {
     'image/gif': 'gif'
 };
 
-function publicImageUrl(path) {
-    return `${process.env.SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/public/${PROJECT_IMAGES_BUCKET}/${path}`;
+function normalizeImages(images, projectId) {
+    if (!Array.isArray(images) || images.length > 12 || new Set(images).size !== images.length) return null;
+    return images.every(url => typeof url === 'string'
+        && url.startsWith(IMAGE_PREFIX + projectId + '/')
+        && /^\d+\/[a-f0-9-]{36}\.(jpg|png|webp|avif|gif)$/.test(url.slice(IMAGE_PREFIX.length))) ? images : null;
 }
 
-function getImagePath(url) {
-    if (typeof url !== 'string' || !process.env.SUPABASE_URL) return null;
-    const prefix = `${process.env.SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/public/${PROJECT_IMAGES_BUCKET}/`;
-    if (!url.startsWith(prefix)) return null;
-    try { return decodeURIComponent(url.slice(prefix.length)); }
-    catch { return null; }
-}
-
-function normalizeImages(images) {
-    if (!Array.isArray(images) || images.length > 12) return null;
-    const cleaned = images.filter(url => typeof url === 'string').map(url => url.trim()).filter(Boolean);
-    if (cleaned.length !== images.length || new Set(cleaned).size !== cleaned.length) return null;
-    return cleaned.every(url => getImagePath(url)) ? cleaned : null;
-}
-
-function storageHeaders(extra = {}) {
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    return { apikey: key, authorization: `Bearer ${key}`, ...extra };
-}
-
-async function removeStoragePaths(paths) {
-    if (!paths.length) return;
-    const url = `${process.env.SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/${PROJECT_IMAGES_BUCKET}`;
-    const response = await fetch(url, {
-        method: 'DELETE',
-        headers: storageHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ prefixes: paths })
-    });
-    if (!response.ok) throw new Error(`Supabase Storage deletion failed (${response.status}).`);
-}
-
-async function cleanUpRemovedImages(previous, next) {
-    const retained = new Set(next);
-    const paths = previous.filter(url => !retained.has(url)).map(getImagePath).filter(Boolean);
-    try { await removeStoragePaths(paths); }
-    catch (err) { console.error('Project image cleanup failed:', err.message); }
-}
+router.get('/images/:id/:file', async (req, res, next) => {
+    try {
+        const path = req.params.id + '/' + req.params.file;
+        const { rows } = await db.query('SELECT mime, bytes FROM project_images WHERE path=$1', [path]);
+        if (!rows.length) return res.sendStatus(404);
+        res.set('Cache-Control', 'public, max-age=86400, immutable');
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.type(rows[0].mime).send(Buffer.from(rows[0].bytes));
+    } catch (err) { next(err); }
+});
 
 // GET /api/projects
 router.get('/', async (_req, res, next) => {
@@ -97,24 +73,13 @@ router.post('/upload', verifyJWT, require('express').raw({ type: 'image/*', limi
     if (!Number.isInteger(projectId) || projectId < 1) return res.status(400).json({ error: 'A valid project ID is required.' });
     if (!extension) return res.status(400).json({ error: 'Use a JPEG, PNG, WebP, AVIF, or GIF image.' });
     if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Choose an image to upload.' });
-    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-        return res.status(500).json({ error: 'Project image storage is not configured.' });
-    }
-
     try {
         const { rows } = await db.query('SELECT id FROM projects WHERE id=$1', [projectId]);
         if (!rows.length) return res.status(404).json({ error: 'Project not found.' });
         const path = `${projectId}/${crypto.randomUUID()}.${extension}`;
-        const response = await fetch(
-            `${process.env.SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/${PROJECT_IMAGES_BUCKET}/${path}`,
-            { method: 'POST', headers: storageHeaders({ 'Content-Type': req.get('content-type'), 'x-upsert': 'false' }), body: req.body }
-        );
-        if (!response.ok) {
-            const detail = await response.text();
-            console.error('Supabase image upload failed:', detail);
-            return res.status(502).json({ error: 'Could not upload the project image.' });
-        }
-        res.status(201).json({ url: publicImageUrl(path), path });
+        await db.query('INSERT INTO project_images(path,project_id,mime,bytes) VALUES ($1,$2,$3,$4)',
+            [path, projectId, req.get('content-type').split(';')[0].toLowerCase(), req.body]);
+        res.status(201).json({ url: IMAGE_PREFIX + path, path });
     } catch (err) { next(err); }
 });
 
@@ -128,7 +93,7 @@ router.post('/', verifyJWT, async (req, res, next) => {
 
     if (!title) return res.status(400).json({ error: 'title is required.' });
     const safeAccent = VALID_ACCENTS.includes(accent) ? accent : 'indigo';
-    const safeImages = normalizeImages(images);
+    const safeImages = normalizeImages(images, null);
     if (!safeImages) return res.status(400).json({ error: 'images must be a unique list of up to 12 uploaded project images.' });
 
     try {
@@ -167,12 +132,17 @@ router.put('/:id', verifyJWT, async (req, res, next) => {
         accent, links = [], images = [], display_order, tags = []
     } = req.body || {};
     const safeAccent = VALID_ACCENTS.includes(accent) ? accent : 'indigo';
-    const safeImages = normalizeImages(images);
+    const safeImages = normalizeImages(images, id);
     if (!safeImages) return res.status(400).json({ error: 'images must be a unique list of up to 12 uploaded project images.' });
 
     try {
         const { rows: existingRows } = await db.query('SELECT images FROM projects WHERE id=$1', [id]);
         if (!existingRows.length) return res.status(404).json({ error: 'Project not found.' });
+        if (safeImages.length) {
+            const paths = safeImages.map(url => url.slice(IMAGE_PREFIX.length));
+            const found = await db.query('SELECT path FROM project_images WHERE project_id=$1 AND path=ANY($2::text[])', [id, paths]);
+            if (found.rows.length !== paths.length) return res.status(400).json({error:'Missing project image.'});
+        }
         const previousImages = Array.isArray(existingRows[0].images) ? existingRows[0].images : [];
         const { rows } = await db.query(
             `UPDATE projects SET
@@ -198,7 +168,11 @@ router.put('/:id', verifyJWT, async (req, res, next) => {
                 );
             }
         }
-        await cleanUpRemovedImages(previousImages, safeImages);
+        const removed = previousImages.filter(url => url.startsWith(IMAGE_PREFIX) && !safeImages.includes(url));
+        if (removed.length) {
+            await db.query('DELETE FROM project_images WHERE project_id=$1 AND path=ANY($2::text[])',
+                [id, removed.map(url => url.slice(IMAGE_PREFIX.length))]);
+        }
         res.json(rows[0]);
     } catch (err) { next(err); }
 });
@@ -208,7 +182,7 @@ router.delete('/:id', verifyJWT, async (req, res, next) => {
     try {
         const { rows } = await db.query('DELETE FROM projects WHERE id=$1 RETURNING *', [req.params.id]);
         if (!rows.length) return res.status(404).json({ error: 'Project not found.' });
-        await cleanUpRemovedImages(Array.isArray(rows[0].images) ? rows[0].images : [], []);
+
         res.json({ success: true, deleted: rows[0] });
     } catch (err) { next(err); }
 });

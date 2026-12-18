@@ -10,19 +10,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Montserrat:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <link rel="stylesheet" href="css/styles.css"/>
+<link rel="stylesheet" href="css/paper.css"/>
 </head>
 <body>
 
 <nav>
   <div class="nav-inner">
-    <span class="nav-logo" onclick="showPage('home')">GW</span>
+    <button class="nav-logo" onclick="showPage('home')" aria-label="Grace Wang home">GW</button>
     <ul class="nav-links">
-      <li><a onclick="showPage('home')"     data-page="home">Home</a></li>
-      <li><a onclick="showPage('about')"    data-page="about">About</a></li>
-      <li><a onclick="showPage('projects')" data-page="projects">Projects</a></li>
-      <li><a onclick="showPage('blog')"     data-page="blog">Blog</a></li>
-      <li><a onclick="showPage('library')"  data-page="library">Library</a></li>
-      <li><a onclick="showPage('contact')"  data-page="contact">Contact</a></li>
+      <li><a href="#home" onclick="showPage('home');return false"     data-page="home">Home</a></li>
+      <li><a href="#about" onclick="showPage('about');return false"    data-page="about">About</a></li>
+      <li><a href="#projects" onclick="showPage('projects');return false" data-page="projects">Projects</a></li>
+      <li><a href="#blog" onclick="showPage('blog');return false"     data-page="blog">Blog</a></li>
+      <li><a href="#library" onclick="showPage('library');return false"  data-page="library">Library</a></li>
+      <li><a href="#contact" onclick="showPage('contact');return false"  data-page="contact">Contact</a></li>
     </ul>
     <div class="nav-controls">
       <!-- Theme toggle -->
@@ -49,17 +50,57 @@
 
 <!-- Mobile drawer -->
 <div class="mobile-menu" id="mobileMenu">
-  <a onclick="mobileNav('home')"     data-page="home">Home</a>
-  <a onclick="mobileNav('about')"    data-page="about">About</a>
-  <a onclick="mobileNav('projects')" data-page="projects">Projects</a>
-  <a onclick="mobileNav('blog')"     data-page="blog">Blog</a>
-  <a onclick="mobileNav('library')"  data-page="library">Library</a>
-  <a onclick="mobileNav('contact')"  data-page="contact">Contact</a>
+  <a href="#home" onclick="mobileNav('home');return false"     data-page="home">Home</a>
+  <a href="#about" onclick="mobileNav('about');return false"    data-page="about">About</a>
+  <a href="#projects" onclick="mobileNav('projects');return false" data-page="projects">Projects</a>
+  <a href="#blog" onclick="mobileNav('blog');return false"     data-page="blog">Blog</a>
+  <a href="#library" onclick="mobileNav('library');return false"  data-page="library">Library</a>
+  <a href="#contact" onclick="mobileNav('contact');return false"  data-page="contact">Contact</a>
 </div>
 
 <!-- ============================================================== HOME ============================================================== -->
 <div id="page-home" class="page active">
 
+  <main class="wrap opening">
+    <div>
+      <p class="folio-label">Computer Science &nbsp; / &nbsp; Georgia Tech</p>
+      <h1>Grace <em>Wang</em></h1>
+      <p class="intro">I fold origami when I need to think. Lately, I’ve been thinking about how AI agents remember a trip, how to skip the zeros in a tensor, and who gets to shape tech policy.</p>
+      <div class="hero-actions">
+        <button class="btn btn-dark" onclick="showPage('projects')">View my work ↗</button>
+        <button class="btn btn-outline" onclick="showPage('blog')">Read my writing</button>
+      </div>
+      <p class="availability"><span class="availability-tag">Open</span> to Summer 2027 internships in SWE, AI/ML, or Data</p>
+    </div>
+    <figure class="fold">
+      <img src="crane.svg" alt="A paper crane folded from shades of aubergine">
+      <figcaption>Fig. 01 &nbsp; / &nbsp; Paper crane</figcaption>
+    </figure>
+  </main>
+  <section class="wrap selection">
+    <header><h2>Selected work</h2><button onclick="showPage('projects')">All projects ↗</button></header>
+    <div class="studies">
+      <button class="study" onclick="featuredStudy(0)">
+        <span class="plate art0" aria-hidden="true"></span>
+        <span class="folio-label">Google · AI engineering</span>
+        <strong>Multi-Agent AI Travel Planner ↗</strong>
+        <span>I shipped three agents for activities, dining and itinerary planning, with memory that keeps travel preferences across sessions.</span>
+      </button>
+      <button class="study" onclick="featuredStudy(1)">
+        <span class="plate art1" aria-hidden="true"></span>
+        <span class="folio-label">Georgia Tech · Research</span>
+        <strong>Sparse Tensor Benchmark Suite ↗</strong>
+        <span>I rewrote CP-ALS to work on nonzero entries. Reconstruction error stayed below 10% in tests on 20 × 20 × 20 rank-3 tensors.</span>
+      </button>
+      <button class="study" onclick="featuredStudy(3)">
+        <span class="plate art2" aria-hidden="true"></span>
+        <span class="folio-label">MedTech Hack · Hardware</span>
+        <strong>Vibroacoustic Therapy Device ↗</strong>
+        <span>In 36 hours, I built the Flask backend and live sensor dashboard for a TMJ wearable. Our team placed fifth.</span>
+      </button>
+    </div>
+    <button class="essay" onclick="showPage('blog')"><span class="folio-label">From the blog</span>What I learned building multi-agent AI at Google ↗</button>
+  </section>
   <!-- Scrolling hobby strip -->
   <div class="hobby-strip">
     <div class="hobby-track" id="hobbyTrack">
@@ -82,82 +123,11 @@
     </div>
   </div>
 
-  <!-- HERO -->
-  <div class="wrap hero-wrap">
-
-    <div class="hero-grid">
-      <!-- LEFT: intro copy -->
-      <div class="hero-left" style="position:relative;z-index:1;">
-        <div class="hero-kicker reveal">
-          2nd Year Computer Science · Georgia Tech · Expected Fall 2028
-        </div>
-        <p class="hero-sub reveal" style="transition-delay:.07s">
-          I build intelligent systems that close the gap between what technology can do
-          and what it should do — from multi-agent AI to wearable hardware to tech policy.
-        </p>
-        <div class="hero-actions reveal" style="transition-delay:.14s">
-          <button class="btn btn-dark"    onclick="showPage('projects')">View My Work</button>
-          <button class="btn btn-outline" onclick="showPage('blog')">Read My Writing</button>
-        </div>
-        <div class="availability reveal" style="transition-delay:.2s">
-          <span class="availability-tag">Open</span>
-          <span>to Summer 2027 internships in SWE, AI/ML, or Data</span>
-        </div>
-      </div>
-
-      <!-- RIGHT: editorial display name + portrait -->
-      <div class="hero-right reveal" style="transition-delay:.1s;flex-direction:column;align-items:flex-end;gap:16px;">
-        <p class="hero-issue">Portfolio Issue No. 01</p>
-        <h1 class="hero-name">
-          Grace<br/><em>Wang.</em>
-        </h1>
-        <!-- Portrait — replace images/me.png with photo (square crop, min 600×600px) -->
-        <div class="hero-photo">
-          <img src="images/me.png" alt="Grace Wang" onerror="this.parentElement.style.display='none'"/>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <hr class="hr"/>
-
-  <!-- SELECTED WORK -->
-  <div class="wrap">
-    <div class="eyebrow reveal">Selected work</div>
-    <div class="featured-grid reveal" style="transition-delay:.05s">
-      <div class="featured-item" onclick="showPage('projects')">
-        <div class="fi-label">AI / Backend · Google</div>
-        <div class="fi-title">Multi-Agent AI Travel Planner</div>
-        <div class="fi-desc">BigQuery, Vertex AI, Google ADK. End-to-end personalized itinerary generation with memory persistence across sessions.</div>
-        <span class="fi-arr"><i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i></span>
-      </div>
-      <div class="featured-item" onclick="showPage('projects')">
-        <div class="fi-label">Research · Georgia Tech</div>
-        <div class="fi-title">Sparse Tensor Benchmark Suite</div>
-        <div class="fi-desc">Cut CP-ALS complexity from O(I·J·K·R) to O(nnz·R). Verified reconstruction error below 10%.</div>
-        <span class="fi-arr"><i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i></span>
-      </div>
-      <div class="featured-item" onclick="showPage('projects')">
-        <div class="fi-label">IoT / Hardware · MedTech Hack</div>
-        <div class="fi-title">Vibroacoustic Therapy Device</div>
-        <div class="fi-desc">5th place. TMJ disorder wearable, ~90% cost reduction. Flask backend + real-time biometric dashboard.</div>
-        <span class="fi-arr"><i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i></span>
-      </div>
-      <div class="featured-item" onclick="showPage('blog')">
-        <div class="fi-label">Latest writing</div>
-        <div class="fi-title">What I learned building multi-agent AI at Google</div>
-        <div class="fi-desc">Shipping real products with ADK and Vertex AI — what changes when demos become architecture.</div>
-        <span class="fi-arr"><i data-lucide="arrow-up-right" style="width:15px;height:15px;"></i></span>
-      </div>
-    </div>
-  </div>
 </div>
-
-<!-- ============================================================== ABOUT ============================================================== -->
 <div id="page-about" class="page">
   <div class="wrap">
     <div class="eyebrow reveal">About</div>
-    <h2 class="section-title reveal">Who I am.</h2>
+    <h2 class="section-title reveal">Who I am.</h2><p class="folio-label">2nd year · Georgia Tech · Expected Fall 2028</p><p class="intro">I build intelligent systems that close the gap between what technology can do and what it should do — from multi-agent AI to wearable hardware to tech policy.</p>
 
     <div class="about-two-col" style="margin-top:36px;">
       <div class="about-bio reveal">
@@ -503,6 +473,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+<script src="js/portfolio-data.js"></script>
 <script src="js/app.js"></script>
 <script>
 // ===== THEME TOGGLE =====

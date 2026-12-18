@@ -62,8 +62,8 @@ app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
 // ── Global error handler ─────────────────────────────────────────
 app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(err.status || 500).json({ error: err.message || 'Server error' });
+  console.error('Request failed', err.code || err.status);
+  res.status(err.status || 500).json({ error: err.status === 413 ? 'File too large.' : 'Request failed.' });
 });
 
 if (require.main === module) {

@@ -1,0 +1,77 @@
+:root {
+  --white:#f8f4eb; --ink:#221c27; --ink2:#413845; --muted:#615767; --subtle:#6c6170;
+  --faint:#f0eae3; --border:#d6cdd0; --border2:#b7a8ba;
+  --indigo:#573a67; --teal:#493450; --indigo-bg:#eae1ed; --teal-bg:#eae1ed;
+  --green:#435634; --max:1160px;
+  --font-display:Georgia,'Times New Roman',serif;
+  --font-body:'Montserrat',Arial,sans-serif;
+  --font-voice:'Courier New',monospace;
+}
+html.dark {
+  --white:#201b26; --ink:#faf5ea; --ink2:#e3dbe6; --muted:#cec2cf; --subtle:#c2b6c4;
+  --border:#504455; --border2:#706177; --faint:#302937;
+  --indigo:#d6bade; --teal:#e2cfe7; --indigo-bg:#42354c; --teal-bg:#42354c;
+}
+html nav,html.dark nav {background:var(--white)}
+.nav-inner {height:76px}
+.nav-logo,.selection button {border:0;background:none;color:var(--ink);cursor:pointer}
+.nav-logo {font:italic bold 1.85rem var(--font-display);letter-spacing:-.11em}
+.nav-links a,.btn {font:600 .85rem var(--font-body);text-transform:none;letter-spacing:0}
+.nav-links a {padding:6px 0}
+.btn {padding:14px 20px;border-radius:5px}
+.btn-dark {background:var(--indigo)}
+.opening {display:grid;grid-template-columns:1.17fr 1fr;align-items:center;gap:24px;padding-block:clamp(40px,6vw,84px)}
+.folio-label,figcaption,.excerpt-note {font:600 .75rem/1.5 var(--font-voice);letter-spacing:.09em;text-transform:uppercase;color:var(--indigo)}
+.opening h1 {font:normal clamp(60px,9.2vw,110px)/1 var(--font-display);letter-spacing:-.075em;margin:20px 0 24px}
+.opening em {color:var(--indigo)}
+.intro {font:normal clamp(18px,1.7vw,22px)/1.52 var(--font-display);color:var(--ink2);max-width:49ch;margin:16px 0 28px}
+.hero-actions {margin-bottom:22px}
+.fold {text-align:center}
+.fold img {display:block;width:100%;transition:transform .3s}
+.fold:hover img {transform:translateY(-6px) rotate(-2deg)}
+figcaption {font-size:.66rem;color:var(--muted)}
+.selection {padding-top:0}
+.selection header {border-top:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;padding:28px 0}
+.selection h2 {font:normal clamp(30px,4vw,48px)/1.1 var(--font-display);letter-spacing:-.05em}
+.selection header button {font:600 .84rem var(--font-body);color:var(--indigo)}
+.studies {display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.study {display:flex;flex-direction:column;align-items:flex-start;text-align:left;font:normal .91rem/1.65 var(--font-body)}
+.plate {width:100%;aspect-ratio:380/150;background:url(../work.svg) center top/100% auto;margin-bottom:22px;border-radius:5px;transition:transform .2s}
+.art1 {background-position:center}
+.art2 {background-position:bottom}
+.study:hover .plate {transform:translateY(-5px)}
+.study strong,.essay {font:normal 1.65rem/1.14 var(--font-display);letter-spacing:-.03em;margin:10px 0}
+.study:hover strong,.selection header button:hover,.essay:hover {text-decoration:underline;text-underline-offset:4px}
+.study span:last-child {color:var(--ink2)}
+.selection .essay {margin-top:40px;border-top:1px solid var(--border);padding-top:24px;text-align:left;width:100%}
+.essay span {display:block;margin-bottom:12px}
+.section-title,.contact-big {letter-spacing:-.05em;font-style:normal}
+.tl-item {border-left:1px solid var(--border);padding-left:20px}
+.pc-stat .pc-stat-value {font:normal 1.08rem/1.4 var(--font-display);color:var(--ink)}
+.pc-cover:not([style]),.cs-cover:not([style]) {background:#493450;height:auto;min-height:64px}
+.cs-close {font-size:24px}
+.b-title[data-unavailable] {pointer-events:none}
+.excerpt-note {margin:24px 0}
+.book-item {border-left:4px solid var(--indigo);padding-left:18px}
+:focus-visible,.project-card:focus-visible {outline:3px solid var(--indigo);outline-offset:4px}
+@media(max-width:850px) {
+  .opening {grid-template-columns:1.3fr 1fr;gap:8px}
+  .studies {gap:16px}
+  .study strong {font-size:1.36rem}
+  .btn {padding:12px}
+}
+@media(max-width:700px) {
+  .nav-inner {height:60px}
+  .opening,.studies {grid-template-columns:1fr}
+  .opening h1 {font-size:17vw}
+  .fold {width:min(80%,300px);margin:18px auto 0}
+  .studies {gap:36px}
+  .wrap {padding-inline:20px}
+  .study strong {font-size:1.65rem}
+  .availability {font-size:.75rem}
+  .selection header button {font-size:.76rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .reveal {opacity:1;transform:none}
+}

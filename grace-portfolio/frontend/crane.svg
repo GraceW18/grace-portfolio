@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 410">
+<defs>
+ <linearGradient id="wing" x2=".8" y2=".9"><stop stop-color="#bda5ca"/><stop offset="1" stop-color="#624673"/></linearGradient>
+ <linearGradient id="chest" x2=".4" y2="1"><stop stop-color="#9479a6"/><stop offset="1" stop-color="#392743"/></linearGradient>
+ <filter id="grain"><feTurbulence baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/></filter>
+ <filter id="blur" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<g fill="none" stroke="#917b96" opacity=".48" stroke-width=".85">
+ <circle cx="270" cy="202" r="177"/><circle cx="270" cy="202" r="139" stroke-dasharray="3 6"/>
+ <path d="M270 8V392M24 202H517M112 44L428 360M112 360L428 44" stroke-dasharray="5 6"/>
+ <path d="M87 202h12m342 0h12M264 25h12M264 379h12"/>
+</g>
+<ellipse cx="272" cy="360" rx="106" ry="7" fill="#35203b" opacity=".26" filter="url(#blur)"/>
+<g id="bird" stroke-linejoin="round">
+ <path fill="#493154" d="M213 236L168 29 310 221Z"/>
+ <path fill="#876997" d="M168 29L249 211 213 236Z"/>
+ <path fill="#2c1d37" d="M168 29L292 185 305 221Z"/>
+ <path fill="url(#wing)" d="M271 229L521 142 306 264Z"/>
+ <path fill="#49334e" d="M296 238L521 142 306 264Z"/>
+ <path fill="url(#chest)" d="M245 239L99 101 193 264Z"/>
+ <path fill="#bc9fc7" d="M99 101L223 244 193 264Z"/>
+ <path fill="#493058" d="M99 101L15 162 125 126Z"/>
+ <path fill="#a68ab1" d="M99 101L15 162 111 116Z"/>
+ <path fill="#301f39" d="M193 264L247 200 352 227 276 308Z"/>
+ <path fill="#967ba5" d="M193 264L247 200 272 242Z"/>
+ <path fill="#d2bdd8" d="M247 200L288 171 338 211 272 242Z"/>
+ <path fill="#816291" d="M288 171L272 242 338 211Z"/>
+ <path fill="url(#wing)" d="M228 247L466 27 325 254 276 308Z"/>
+ <path fill="#735385" d="M228 247L466 27 276 308Z"/>
+ <path fill="#422951" d="M228 247L276 308 193 264Z"/>
+ <path fill="#bda2ca" d="M228 247L466 27 284 222Z"/>
+ <path fill="none" stroke="#fff5e6" opacity=".48" d="M193 264L228 247 466 27M99 101L223 244M276 308L466 27"/>
+</g>
+<use href="#bird" filter="url(#grain)" opacity=".25"/>
+</svg>

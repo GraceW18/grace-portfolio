@@ -130,7 +130,7 @@ async function renderProjectEditor(project = null) {
                 ${isEdit ? `
                     <input id="pjImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple hidden>
                     <button type="button" id="pjAddImage" style="margin-top:6px;">+ Add Images</button>
-                    <p id="pjImageStatus" style="color:var(--muted);font-size:.78rem;margin:8px 0 0;">Drag thumbnails to reorder. JPEG, PNG, WebP, AVIF, or GIF; 5 MB each.</p>
+                    <p id="pjImageStatus" style="color:var(--muted);font-size:.78rem;margin:8px 0 0;">Drag thumbnails to reorder. JPEG, PNG, WebP, AVIF, or GIF; 4 MiB each.</p>
                 ` : `<p style="color:var(--muted);font-size:.78rem;margin:8px 0 0;">Publish the project first, then edit it to upload images.</p>`}
 
                 <label style="margin-top:16px;">Tags</label>

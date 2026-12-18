@@ -26,7 +26,7 @@ const BASE_URL = isLocal
 // ================================================================
 // LUCIDE ICONS
 // ================================================================
-lucide.createIcons();
+window.lucide?.createIcons();
 
 // ================================================================
 // HOBBY STRIP — inject lucide icons into each item
@@ -42,7 +42,7 @@ document.querySelectorAll('.hobby-item').forEach(el => {
       `<i data-lucide="${hobbyIconMap[key]}" style="width:12px;height:12px;flex-shrink:0;"></i>`);
   }
 });
-lucide.createIcons();
+window.lucide?.createIcons();
 
 // ================================================================
 // PAGE NAVIGATION (SPA)
@@ -63,7 +63,7 @@ function showPage(id) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => {
     document.querySelectorAll('#page-' + id + ' .reveal').forEach(el => revealObs.observe(el));
-    lucide.createIcons();
+    window.lucide?.createIcons();
   }, 60);
   // Lazy-load data when switching to blog or library
   if (id === 'blog') loadPosts();
@@ -85,6 +85,7 @@ function authHeader() {
 
 async function apiFetch(path, opts = {}) {
   const res = await fetch(BASE_URL + path, {
+    signal: opts.method ? undefined : AbortSignal.timeout(4500),
     headers: { 'Content-Type': 'application/json', ...authHeader(), ...(opts.headers || {}) },
     ...opts,
   });
@@ -139,7 +140,7 @@ async function loadAbout() {
           }).join('')}
         </div>`;
       }).join('');
-      lucide.createIcons();
+      window.lucide?.createIcons();
     }
     // Experience
     console.log('rendering experience...');
@@ -183,6 +184,11 @@ async function loadAbout() {
 let postsCache = null;
 let tagsCache = null;
 
+function savedTags(items) {
+  const names = new Set(items.flatMap(item => item.tags.map(tag => tag.name)));
+  return Array.from(names, name => ({ name, color: '#684b78' }));
+}
+
 async function loadPosts() {
   const list = document.getElementById('blogList');
   if (!list) return;
@@ -203,7 +209,9 @@ async function loadPosts() {
     postsCache = data;
     renderPosts(data);
   } catch (err) {
-    list.innerHTML = '<div class="blog-loading">Couldn\'t load posts.</div>';
+    renderTagFilters(savedTags(portfolioData.posts));
+    renderPosts(portfolioData.posts);
+    list.insertAdjacentHTML('afterbegin', '<p class="excerpt-note">Showing saved excerpts while full articles are unavailable.</p>');
   }
 }
 
@@ -234,7 +242,7 @@ function renderTagFilters(tags) {
       filterBlog();
     });
   });
-  if (window.lucide) lucide.createIcons();
+  window.lucide?.createIcons();
 }
 
 function getTagClass(_tag) {
@@ -290,7 +298,7 @@ function createPostCard(post, index) {
     <div
       class="blog-item"
       data-btags="${tagNames.join(',')}"
-      data-btext="${(post.title + ' ' + post.excerpt).toLowerCase()}"
+      data-btext="${escapeAttr((post.title + ' ' + post.excerpt).toLowerCase())}"
     >
       <div class="b-index">${String(index + 1).padStart(2, '0')}</div>
       <div class="b-body">
@@ -299,11 +307,11 @@ function createPostCard(post, index) {
           <span class="b-tag-dot"></span>
           ${renderTags(post.tags)}
         </div>
-        <a class="b-title" href="article.html?id=${post.id}">${post.title}</a>
+        <a class="b-title" ${post.id ? "href" : "data-unavailable"}="article.html?id=${post.id}">${post.title}</a>
         <div class="b-excerpt">${post.excerpt}</div>
       </div>
-      <div class="b-arrow">
-        <a href="article.html?id=${post.id}" class="article-link" aria-label="Read article">
+      <div class="b-arrow" ${post.id ? "" : "hidden"}>
+        <a ${post.id ? "href" : "data-unavailable"}="article.html?id=${post.id}" class="article-link" aria-label="Read article">
           <i data-lucide="arrow-up-right" style="width:16px;height:16px;"></i>
         </a>
       </div>
@@ -316,7 +324,7 @@ function renderPosts(posts) {
   if (!list) return;
   if (!posts.length) { list.innerHTML = '<div class="blog-loading">No posts yet.</div>'; return; }
   list.innerHTML = posts.map(createPostCard).join('');
-  lucide.createIcons();
+  window.lucide?.createIcons();
   filterBlog();
 }
 
@@ -359,7 +367,8 @@ async function loadReviews() {
     reviewsCache = data;
     renderReviews(data);
   } catch (err) {
-    list.innerHTML = '<div class="blog-loading">Couldn\'t load library.</div>';
+    renderLibraryTagFilters(savedTags(portfolioData.reviews));
+    renderReviews(portfolioData.reviews);
   }
 }
 
@@ -384,7 +393,7 @@ function renderLibraryTagFilters(tags) {
       filterLibrary();
     });
   });
-  if (window.lucide) lucide.createIcons();
+  window.lucide?.createIcons();
 }
 
 function renderReviews(reviews) {
@@ -412,7 +421,7 @@ function renderReviews(reviews) {
       <div class="book-item"
         data-ltype="${r.type}"
         data-lgenre="${tagNames.join(',')}"
-        data-ltext="${(r.title+' '+r.author+' '+r.review).toLowerCase()}">
+        data-ltext="${escapeAttr((r.title+' '+r.author+' '+r.review).toLowerCase())}">
         <div class="book-accent-bar ba-${r.accent||'indigo'}"></div>
         ${cover}
         <div class="book-main">
@@ -431,7 +440,7 @@ function renderReviews(reviews) {
   }).join('');
 
   if (nb) nb.style.display = 'none';
-  lucide.createIcons();
+  window.lucide?.createIcons();
   filterLibrary();
 }
 
@@ -493,7 +502,8 @@ async function loadProjects() {
     projectsCache = data;
     renderProjects(data);
   } catch (err) {
-    grid.innerHTML = '<div class="blog-loading">Couldn\'t load projects.</div>';
+    renderProjectTagFilters(savedTags(portfolioData.projects));
+    renderProjects(portfolioData.projects);
   }
 }
 
@@ -523,17 +533,7 @@ function renderProjectTagFilters(tags) {
       filterProjects();
     });
   });
-  if (window.lucide) lucide.createIcons();
-}
-
-// Pull a short "at a glance" stat pair out of the results/summary text,
-// e.g. "90% cost reduction" -> { value: "90%", label: "cost reduction" }.
-// Falls back gracefully if nothing numeric is found.
-function extractStat(text) {
-  if (!text) return null;
-  const m = text.match(/(\d+(?:\.\d+)?%|\b\d+(?:\.\d+)?[kKxX]?\b)\s+([a-zA-Z][a-zA-Z\s-]{2,28})/);
-  if (!m) return null;
-  return { value: m[1], label: m[2].trim().replace(/[.,;]$/, '') };
+  window.lucide?.createIcons();
 }
 
 function projectCoverStyle(image) {
@@ -564,7 +564,7 @@ function renderProjects(projects) {
     const chips = (p.tech_stack || '')
       .split(',').map(s => s.trim()).filter(Boolean).slice(0, 4)
       .map(s => `<span class="tech-chip">${escapeHTML(s)}</span>`).join('');
-    const stat = extractStat(p.results) || extractStat(p.summary);
+    const stat = p.results;
     const searchText = [p.title, p.summary, p.problem, p.role, p.tech_stack, p.type_label, ...tagNames]
       .filter(Boolean).join(' ').toLowerCase();
 
@@ -581,8 +581,8 @@ function renderProjects(projects) {
           ${p.summary ? `<div class="p-desc">${escapeHTML(p.summary)}</div>` : ''}
           ${stat ? `
             <div class="pc-stat">
-              <span class="pc-stat-value">${escapeHTML(stat.value)}</span>
-              <span class="pc-stat-label">${escapeHTML(stat.label)}</span>
+              <span class="pc-stat-value">${escapeHTML(stat)}</span>
+
             </div>` : ''}
           ${chips ? `<div class="tech-chips">${chips}</div>` : ''}
           <div class="pc-expand">View case study <i data-lucide="arrow-up-right" style="width:11px;height:11px;"></i></div>
@@ -590,7 +590,7 @@ function renderProjects(projects) {
       </div>`;
   }).join('') + '<div class="no-results" id="noProjects" style="display:none;">No projects match that filter.</div>';
 
-  if (window.lucide) lucide.createIcons();
+  window.lucide?.createIcons();
 
   grid.querySelectorAll('.project-card').forEach(card => {
     const open = () => openProjectCaseStudy(projects[Number(card.dataset.projectIdx)]);
@@ -619,7 +619,14 @@ document.getElementById('projectSearch')?.addEventListener('input', filterProjec
 // ================================================================
 // PROJECT CASE STUDY MODAL — expanded, magazine-style detail view
 // ================================================================
+function featuredStudy(index) {
+  const saved = portfolioData.projects[index];
+  openProjectCaseStudy(projectsCache?.find(p => p.title === saved.title) || saved);
+}
+
+let studyTrigger;
 function openProjectCaseStudy(p) {
+  studyTrigger = document.activeElement;
   if (!p) return;
   let overlay = document.getElementById('caseStudyOverlay');
   if (!overlay) {
@@ -633,6 +640,16 @@ function openProjectCaseStudy(p) {
     });
   }
 
+  overlay.scrollTop = 0;
+  overlay.onkeydown = event => {
+    if (event.key !== 'Tab') return;
+    const controls = overlay.querySelectorAll('button, a[href]');
+    const first = controls[0], last = controls[controls.length - 1];
+    if (document.activeElement === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  };
   const links = Array.isArray(p.links) ? p.links : [];
   const images = Array.isArray(p.images) ? p.images.filter(image => typeof image === 'string') : [];
   let activeImage = 0;
@@ -654,7 +671,7 @@ function openProjectCaseStudy(p) {
   overlay.innerHTML = `
     <div class="cs-modal" role="dialog" aria-modal="true" aria-label="${escapeAttr(p.title)} case study">
       <button class="cs-close" aria-label="Close case study" onclick="closeProjectCaseStudy()">
-        <i data-lucide="x" style="width:16px;height:16px;"></i>
+        ×
       </button>
       <div class="cs-cover" data-accent="${escapeAttr(p.accent || 'indigo')}"${projectCoverStyle(images[activeImage])}>
         ${p.type_label ? `<span class="pc-cover-tag">${escapeHTML(p.type_label)}</span>` : ''}
@@ -690,7 +707,10 @@ function openProjectCaseStudy(p) {
       </div>
     </div>`;
 
-  requestAnimationFrame(() => overlay.classList.add('open'));
+  requestAnimationFrame(() => {
+    overlay.classList.add('open');
+    overlay.querySelector('.cs-close').focus();
+  });
   document.body.style.overflow = 'hidden';
   const cover = overlay.querySelector('.cs-cover');
   const showImage = index => {
@@ -704,13 +724,14 @@ function openProjectCaseStudy(p) {
   overlay.querySelectorAll('[data-image-step]').forEach(button => {
     button.addEventListener('click', () => showImage(activeImage + Number(button.dataset.imageStep)));
   });
-  if (window.lucide) lucide.createIcons();
+  window.lucide?.createIcons();
 }
 
 function closeProjectCaseStudy() {
   const overlay = document.getElementById('caseStudyOverlay');
   if (!overlay) return;
   overlay.classList.remove('open');
+  studyTrigger?.focus();
   document.body.style.overflow = '';
 }
 
@@ -731,7 +752,7 @@ async function submitContact() {
     okEl.style.display = 'block';
     setTimeout(() => okEl.style.display = 'none', 4000);
   } catch (err) {
-    errEl.textContent = err.message || 'Something went wrong.';
+    errEl.innerHTML = 'Message not sent. Please email <a href="mailto:gwang426@gatech.edu">gwang426@gatech.edu</a> directly.';
     errEl.style.display = 'block';
   }
 }
