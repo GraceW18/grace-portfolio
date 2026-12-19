@@ -14,7 +14,6 @@ async function loadProjectsTable() {
     try {
         const projects = await BlogAPI.fetchProjects();
         if (!table.isConnected) return;
-        document.getElementById('newProject').onclick = () => renderProjectEditor(null, projects);
         if (!projects.length) {
             table.innerHTML = StudioUI.empty("No projects yet", "Add your first project to the Projects page.");
             return;
@@ -46,7 +45,7 @@ async function loadProjectsTable() {
             btn.onclick = () => {
                 const id = Number(btn.dataset.id);
                 const project = projects.find(p => p.id === id);
-                renderProjectEditor(project, projects);
+                renderProjectEditor(project);
             };
         });
         table.querySelectorAll(".deleteProject").forEach(btn => {
@@ -88,7 +87,7 @@ function createProjectRow(p) {
         </tr>`;  
 }
 
-async function renderProjectEditor(project = null, projects = []) {
+async function renderProjectEditor(project = null) {
     const content = document.getElementById("studio-content");
     const isEdit = !!project;
     const links = Array.isArray(project?.links) ? project.links : project?.links ? [project.links] : [];
@@ -120,18 +119,17 @@ async function renderProjectEditor(project = null, projects = []) {
                     <label for="topics">Extra topics, comma separated (shown with project tags)</label>
                     <input id="topics" value="${pAttr(display.topics)}">
                     <label for="puzzle">Blueprint and wooden puzzle</label>
-                    <select id="puzzle">${['Heart','Projector','Monoplane','Puzzle cube','Cabinet','Music box','Coin bank','Typewriter'].map((v,i)=>`<option value="${i}" ${i===(display.puzzle??3)?'selected':''}>${v}</option>`).join('')}<option value="custom">Design a block puzzle…</option></select>
-                    <div id="blockEditor" hidden>
-                        <p>Click a square to stack up to four pieces. Click again to erase. The top left corner is farthest away.</p>
-                        <select aria-label="Start from a design"><option disabled selected>Start from a design…</option></select>
-                        <div class="block-grid"></div>
-                        <button type="button" class="undo-blocks">Undo</button>
+                    <select id="puzzle">${['Heart','Projector','Monoplane','Puzzle cube','Cabinet','Music box','Coin bank','Typewriter'].map((v,i)=>`<option value="${i}" ${i===(display.puzzle??3)?'selected':''}>${v}</option>`).join('')}<option value="custom">Generate from a description…</option></select>
+                    <div id="blueprintEditor" hidden>
+                        <label for="designPrompt">Describe your blueprint</label>
+                        <textarea id="designPrompt" maxlength="600" rows="4" placeholder="A grand piano with a raised lid, exposed strings, and a small bench, viewed from above at an angle."></textarea>
+                        <small>Only this description goes to Vercel AI Gateway. Each generation uses AI credits.</small>
+                        <button type="button" style="display:block;margin:12px 0">Generate blueprint</button>
+                        <div role="status" aria-live="polite"></div>
                     </div>
                     <div id="modelPreview"></div>
                     <small>Blueprint on the left, wood on the right. Save the project to keep your design.</small>
                     <style>
-                    .block-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:310px;margin:12px auto}
-                    .block-grid button{padding:0;width:100%;aspect-ratio:1;border:0;border-radius:3px}
                     #modelPreview{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
                     #modelPreview div{background:#eef6fc;color:#245182}
                     #modelPreview .wood{background:#faf4ec}
@@ -203,7 +201,7 @@ async function renderProjectEditor(project = null, projects = []) {
     content.dataset.editingProjectId = isEdit ? project.id : "";
     document.getElementById("backProjects").onclick = () =>renderProjectsManager();
 
-    setupBlockPuzzle(display, projects);
+    setupBlueprint(display);
     // Links repeater
     const  linksWrap = document.getElementById("pjLinks");
     function addLinkRow(label = "", url = "") {
@@ -366,8 +364,9 @@ async function publishProject() {
     if (!dateInput.reportValidity()) return;
     if (dateInput.value) presentation.projectDate = dateInput.value;
     if (value('puzzle') === 'custom') {
-        presentation.blocks = document.getElementById('blockEditor').dataset.blocks;
-        if (!/[1-4]/.test(presentation.blocks)) return alert('Add at least one block before saving.');
+        const drawing = document.getElementById('blueprintEditor').drawing;
+        if (!drawing || drawing.prompt !== value('designPrompt')) return alert('Generate a preview for your description before saving.');
+        presentation.blueprint = drawing;
     }
     const payload = {
         presentation,
@@ -402,48 +401,40 @@ function hexToBgP(hex) {
 
 window.ProjectsManager = { renderProjectsManager };
 
-function setupBlockPuzzle(display, projects) {
+function setupBlueprint(display) {
     const select = document.getElementById('puzzle');
-    const panel = document.getElementById('blockEditor');
-    const grid = panel.querySelector('.block-grid');
-    const samples = new Map([
-        ['Castle','4003004'+'0333330'+'0322230'+'3321233'+'0322230'+'0330330'+'4000004'],
-        ['Heart','0220220'+'2332332'+'2344432'+'0233320'+'0023200'+'0002000'+'0000000'],
-        ['Steps','0000000'+'0444440'+'0333330'+'0222220'+'0111110'+'0000000'+'0000000'],
-        ['Blank','0'.repeat(49)]
-    ]);
-    for (const p of projects) {
-        if (p.presentation?.blocks) samples.set('Copy · '+p.title, p.presentation.blocks);
+    const panel = document.getElementById('blueprintEditor');
+    const prompt = panel.querySelector('textarea');
+    const generate = panel.querySelector('button');
+    const status = panel.querySelector('[role=status]');
+    const preview = document.getElementById('modelPreview');
+    const save = document.getElementById('publishProject');
+    panel.drawing = display.blueprint;
+    if (panel.drawing) {
+        select.value = 'custom';
+        prompt.value = panel.drawing.prompt;
     }
-    const source = panel.querySelector('select');
-    for (const name of samples.keys()) source.add(new Option(name,name));
-    let cells = display.blocks || samples.get('Castle');
-    const history = [];
-    const undo = panel.querySelector('.undo-blocks');
-    function paint(next) {
-        if (next && next !== cells) { history.push(cells); cells = next; }
-        undo.disabled = !history.length;
-        panel.dataset.blocks = cells;
-        [...grid.children].forEach((button,i) => {
-            const h = Number(cells[i]);
-            button.textContent = h || '·';
-            button.style.background = ['#f4f7fa','#c5ddec','#86bad8','#34678e','#163957'][h];
-            button.style.color = h > 2 ? 'white' : '#153958';
-            button.setAttribute('aria-label',`Row ${1+Math.floor(i/7)}, column ${1+i%7}, height ${h}`);
-        });
-        const model = select.value === 'custom' ? cells : Number(select.value);
+    function paint() {
         panel.hidden = select.value !== 'custom';
-        document.getElementById('modelPreview').innerHTML = '<div>'+drawPuzzle(model,true)+'</div><div class="wood">'+drawPuzzle(model,true)+'</div>';
+        const model = panel.hidden ? Number(select.value) : panel.drawing;
+        preview.innerHTML = model == null ? '' : '<div>'+drawPuzzle(model,true)+'</div><div class="wood">'+drawPuzzle(model,true)+'</div>';
     }
-    for(let i=0;i<49;i++){
-        const button = document.createElement('button');
-        button.type='button';
-        button.onclick = () => paint(cells.slice(0,i)+(Number(cells[i])+1)%5+cells.slice(i+1));
-        grid.append(button);
-    }
-    undo.onclick = () => { cells=history.pop(); paint(); };
-    source.onchange = () => { paint(samples.get(source.value)); source.selectedIndex=0; };
-    select.onchange = () => paint();
-    if (display.blocks) select.value = 'custom';
+    generate.onclick = async () => {
+        if (!prompt.value.trim()) return prompt.focus();
+        generate.disabled = save.disabled = prompt.disabled = select.disabled = true;
+        status.textContent = 'Drawing your blueprint…';
+        try {
+            panel.drawing = await apiFetch('/api/projects/blueprint', {
+                method:'POST', body:JSON.stringify({prompt:prompt.value.trim()})
+            });
+            paint();
+            status.textContent = 'Preview ready. Save the project to publish, or generate another version.';
+        } catch(err) {
+            status.textContent = err.message;
+        } finally {
+            generate.disabled = save.disabled = prompt.disabled = select.disabled = false;
+        }
+    };
+    select.onchange = paint;
     paint();
 }

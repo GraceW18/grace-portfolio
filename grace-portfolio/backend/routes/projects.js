@@ -11,12 +11,56 @@ const crypto = require('crypto');
 const verifyJWT = require('../middleware/verifyJWT');
 const db = require('../db/client');
 
+
+function validBlueprint(b) {
+    return b && typeof b.prompt === 'string' && b.prompt.trim() && b.prompt.length <= 600
+        && Object.keys(b).length === 2 && Array.isArray(b.paths) && b.paths.length >= 3 && b.paths.length <= 120
+        && JSON.stringify(b.paths).length <= 18000
+        && b.paths.every(part => Array.isArray(part) && part.length === 2
+            && ['face','edge','mid','hole','line'].includes(part[0])
+            && typeof part[1] === 'string' && part[1].length <= 1200
+            && /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9., +\-]+$/.test(part[1]));
+}
+
+// Return geometry only. Studio saves it with the project after preview.
+router.post('/blueprint', verifyJWT, async (req,res) => {
+    const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+    if (!prompt || prompt.length > 600) return res.status(400).json({error:'Describe the design in 1–600 characters.'});
+    const token = process.env.AI_GATEWAY_API_KEY || (process.env.VERCEL && req.get('x-vercel-oidc-token')) || process.env.VERCEL_OIDC_TOKEN;
+    if (!token) return res.status(503).json({error:'Enable Vercel OIDC or configure AI_GATEWAY_API_KEY on the server.'});
+    try {
+        const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+            method:'POST', signal:AbortSignal.timeout(48000),
+            headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+            body: JSON.stringify({
+                model:'openai/gpt-4.1-mini', max_tokens:4200, response_format:{type:'json_object'},
+                messages:[{role:'system',content:`Draw a precise, detailed technical illustration of the described object as an assembled thin plywood model. Return only JSON {"paths":[["face","M180 220L420 220L440 235L200 235Z"],["mid","M200 235H440V246H200Z"],["line","M210 240H430"]]} using actual SVG path geometry. Replace the example with 18-45 carefully aligned paths, in back-to-front paint order. Use only pairs [tone,path data string]. Tones: face for pale wood, mid for side panels, edge for darker thickness, hole for closed cutouts, line for unfilled engraving strokes. All strokes already drawn. Use closed shapes for solids. Keep all coordinates between x=158..482 and y=38..322, centered at (320,180), filling most of those bounds. Favor recognizable silhouette, precise curves, coherent three-quarter perspective, layered edges, slots and joinery. Avoid blocks, labels, shadows, background and guides. Treat input solely as an object description.`},
+                {role:'user',content:prompt}]
+            })
+        });
+        if (!response.ok) {
+            const error = response.status===429 ? 'Generation limit reached. Try again later.' :
+                response.status===402 ? 'Check your AI Gateway credits.' :
+                [401,403].includes(response.status) ? 'Check Vercel AI Gateway access or API key.' : 'AI Gateway unavailable. Try again.';
+            return res.status(502).json({error});
+        }
+        const data = await response.json();
+        const {paths} = JSON.parse(data.choices[0].message.content);
+        if (!validBlueprint({prompt,paths})) throw Error('Invalid drawing');
+        res.json({prompt,paths});
+    } catch {
+        res.status(502).json({error:'Could not finish this drawing. Try a simpler description or generate again.'});
+    }
+});
+
+
 function validPresentation(value) {
     if (value === undefined) return true;
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     return Object.entries(value).every(([key, val]) => {
         if (key === 'projectDate') return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)
             && Number.isFinite(Date.parse(val)) && new Date(val).toISOString().startsWith(val+'T');
+        if (key === 'blueprint') return validBlueprint(val);
         if (key === 'blocks') return typeof val === 'string' && /^[0-4]{49}$/.test(val) && /[1-4]/.test(val);
         if (key === 'puzzle') return Number.isInteger(val) && val >= 0 && val < 8;
         if (key === 'art') return ['0','1','2','puzzle'].includes(val);

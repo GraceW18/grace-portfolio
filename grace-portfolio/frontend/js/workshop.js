@@ -2,7 +2,7 @@ const Workshop = (() => {
   const host = document.querySelector('#page-projects');
   const root = host.querySelector('.workshop');
   const puzzles = ['Heart','Projector','Monoplane','Puzzle cube','Cabinet','Music box','Coin bank','Typewriter'];
-  const modelFor = p => p.presentation?.blocks || (p.presentation?.puzzle ?? 3);
+  const modelFor = p => p.presentation?.blueprint || p.presentation?.blocks || (p.presentation?.puzzle ?? 3);
   const dateLabel = p => {
     const date = p.presentation?.projectDate;
     return date ? ' · '+new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}) : '';
@@ -18,8 +18,8 @@ const Workshop = (() => {
   let saved = false;
   function board(p) {
     const i = modelFor(p);
-    return `<figure class="board"><div class="legend"><span>Fig. ${String(data.indexOf(p)+1).padStart(2,'0')} / ${puzzles[i] || 'Block sculpture'}</span><span>Assembly drawing</span></div>
-      ${drawPuzzle(i < 0 ? 3 : i)}
+    return `<figure class="board"><div class="legend"><span>Fig. ${String(data.indexOf(p)+1).padStart(2,'0')} / ${puzzles[i] || 'Custom design'}</span><span>Assembly drawing</span></div>
+      ${drawPuzzle(i)}
       <figcaption class="legend"><span class="mode">Blueprint</span><button aria-pressed="false">Show wood</button></figcaption></figure>`;
   }
   function wire() {
@@ -71,8 +71,8 @@ const Workshop = (() => {
       [p.title,p.summary,p.role,p.problem,p.results,p.tech_stack,p.type_label,label(p),...topics(p)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
     root.querySelector('[role=status]').textContent = found.length + (found.length === 1 ? ' project' : ' projects');
     root.querySelector('#builds').innerHTML = orderedItems(found, projectOrder, true).map(p => `<a class="row" href="${link(p)}">
-      ${drawPuzzle(modelFor(p)<0 ? 3 : modelFor(p),true)}<strong>${escape(p.title)}</strong>
-      <span>${escape(label(p))}${dateLabel(p)}</span><i aria-hidden="true">↗</i></a>`).join('') ||
+      ${drawPuzzle(modelFor(p),true)}<strong>${escape(p.title)}</strong>
+      <span>${escape(label(p))}${dateLabel(p)}</span></a>`).join('') ||
       '<div id="empty">No matching projects. <button>Clear filters</button></div>';
     const clear = root.querySelector('#empty button');
     if (clear) clear.onclick = () => { category='All work'; query=''; archive(); root.querySelector('input').focus(); };
@@ -101,7 +101,7 @@ const Workshop = (() => {
   function projectLinks(p) {
     const links = (Array.isArray(p.links) ? p.links : [p.links]).filter(Boolean);
     return links.map(l => /^https?:\/\//i.test(l.url || '')
-      ? `<a href="${escape(l.url)}" target="_blank" rel="noopener noreferrer">${escape(l.label || 'Visit project')} ↗</a>`
+      ? `<a href="${escape(l.url)}" target="_blank" rel="noopener noreferrer">${escape(l.label || 'Visit project')}</a>`
       : escape(l.label)).filter(Boolean).join(' ') || 'No public links available.';
   }
   function detail(p) {

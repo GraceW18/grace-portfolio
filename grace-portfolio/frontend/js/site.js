@@ -1,6 +1,6 @@
 // Public pages keep their saved HTML if the content service is offline.
 const PortfolioSite = (() => {
-  let copy = {workshop:'The Workshop', caseButton:'View case study ↗', archiveTitle:'All builds',featureLabel:'Featured build'};
+  let copy = {workshop:'The Workshop', caseButton:'View case study', archiveTitle:'All builds',featureLabel:'Featured build'};
   const select = selector => document.querySelector(selector);
   function text(selector, value) {
     const el = select(selector);
@@ -18,7 +18,10 @@ const PortfolioSite = (() => {
     return node.innerHTML;
   }
   function render({content, selected, post}) {
-    copy = content;
+    copy = {...content};
+    for (const key of ['caseButton','allButton']) {
+      if (copy[key]) copy[key] = copy[key].replace(/\s*\u2197\uFE0F?/g,'');
+    }
     const name = copy.name;
     const logo = select('.nav-logo');
     logo.setAttribute('aria-label',name+' home');
@@ -101,7 +104,7 @@ const PortfolioSite = (() => {
       if (['0','1','2'].includes(display.art)) art.className='plate art'+display.art;
       else {
         art.className = 'plate project-sketch';
-        art.innerHTML = drawPuzzle(display.blocks || (display.puzzle ?? 3),true);
+        art.innerHTML = drawPuzzle(display.blueprint || display.blocks || (display.puzzle ?? 3),true);
       }
       const label = document.createElement('span');
       label.className='folio-label';
@@ -118,7 +121,7 @@ const PortfolioSite = (() => {
     if (post) {
       const label = essay.querySelector('span');
       label.textContent = copy.essayLabel;
-      essay.replaceChildren(label,post.title+' ↗');
+      essay.replaceChildren(label,post.title+'');
       essay.onclick = () => location.href='article.html?id='+post.id;
     }
     select('.selection').hidden = !post && !selected.length;

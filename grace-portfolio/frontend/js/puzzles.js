@@ -62,19 +62,27 @@ function blocksSvg(cells) {
  }
  return tiles.join('');
 }
+function blueprintSvg(paths) {
+ return paths.map(([tone,d]) => {
+   if (!['face','edge','mid','hole','line'].includes(tone) || typeof d !== 'string' ||
+       !/^[Mm][MmLlHhVvCcSsQqTtAaZz0-9., +\-]+$/.test(d)) return '';
+   return tone === 'line' ? `<path d="${d}" style="fill:none;stroke-width:1.4"/>` : path(d,tone);
+ }).join('');
+}
 let serial=0;
 function model(i,small=false){
+ const generated = Array.isArray(i?.paths);
  const custom = typeof i === 'string' && /^[0-4]{49}$/.test(i);
- if (!custom && !(Number.isInteger(i) && i>=0 && i<8)) i=3;
+ if (!generated && !custom && !(Number.isInteger(i) && i>=0 && i<8)) i=3;
  let names=['Mechanical heart','Film projector','Monoplane','Puzzle cube','Filing cabinet','Music box','Coin bank','Typewriter']
  let uid='puzzle-grain-'+(++serial)
- return `<svg class="model" role="img" aria-label="${custom?'Block sculpture':names[i]} puzzle" viewBox="${small&&i!==2?'120 15 400 340':'-34 0 674 370'}">
+ return `<svg class="model" role="img" aria-label="${generated?'Custom blueprint':custom?'Block sculpture':names[i]} puzzle" viewBox="${small&&i!==2?'120 15 400 340':'-34 0 674 370'}">
  <defs><pattern id="${uid}" width="100" height="27" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><rect width="100" height="27" fill="#edc592"/><path d="M0 6Q25 2 50 6T100 6M0 14Q25 19 50 14T100 14M0 19H100M0 22Q25 21 50 22T100 22" stroke="#a85d26" opacity=".26" fill="none" stroke-width=".8"/></pattern></defs>
  <g class="guides" fill="none" stroke="currentColor" stroke-width="1">
  <path d="M34 180H614M320 27V335" stroke-dasharray="9 4 2 4"/>
  ${i===2?'<circle cx="88" cy="180" r="113"/><path d="M64 57V29M594 151V29M64 41H594M58 47L70 35M588 47L600 35M39 69V291M28 69H91M28 291H91M33 75L45 63M33 297L45 285M129 312H280M458 245H590"/><path d="M308 116L426 70H461M269 221L372 278H412M524 157L554 70H577"/><g fill="currentColor" stroke="none" font-family="monospace" font-size="15"><text x="464" y="74">A</text><text x="416" y="283">B</text><text x="582" y="74">C</text></g>':'<circle cx="320" cy="180" r="151"/><path d="M146 30V335M494 30V335M131 57H514M131 301H514"/>'}
  </g>
- <g class="parts" style="--grain:url(#${uid})">${custom?blocksSvg(i):drawings[i]()}</g></svg>`
+ <g class="parts" style="--grain:url(#${uid})">${generated?blueprintSvg(i.paths):custom?blocksSvg(i):drawings[i]()}</g></svg>`
 }
 
 return model;
