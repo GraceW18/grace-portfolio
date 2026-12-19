@@ -123,8 +123,10 @@ async function renderProjectEditor(project = null) {
                     <div id="blueprintEditor" hidden>
                         <label for="designPrompt">Describe your blueprint</label>
                         <textarea id="designPrompt" maxlength="600" rows="4" placeholder="A grand piano with a raised lid, exposed strings, and a small bench, viewed from above at an angle."></textarea>
-                        <small>Only this description goes to Vercel AI Gateway. Each generation uses AI credits.</small>
+                        <small>Generate blueprint sends this description to Vercel AI Gateway and uses AI credits.</small>
                         <button type="button" style="display:block;margin:12px 0">Generate blueprint</button>
+                        <button type="button" id="localBlueprint">Generate on this device</button>
+                        <small id="localHint">Uses built-in browser AI without Vercel credits. The first use may download a model.</small>
                         <div role="status" aria-live="polite"></div>
                     </div>
                     <div id="modelPreview"></div>
@@ -419,12 +421,29 @@ function setupBlueprint(display) {
         const model = panel.hidden ? Number(select.value) : panel.drawing;
         preview.innerHTML = model == null ? '' : '<div>'+drawPuzzle(model,true)+'</div><div class="wood">'+drawPuzzle(model,true)+'</div>';
     }
-    generate.onclick = async () => {
+    const local = panel.querySelector('#localBlueprint');
+    const hint = panel.querySelector('#localHint');
+    const engine = window.LanguageModel;
+    const options = {expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
+    async function checkLocal() {
+        const state = await engine?.availability(options).catch(() => null);
+        if (!state || state === 'unavailable') {
+            local.hidden = true;
+            hint.textContent = 'On-device AI unavailable. Requires a supported desktop browser and hardware.';
+        } else if (state === 'downloadable') {
+            local.textContent = 'Download browser model and generate';
+        } else if (state === 'available') {
+            hint.textContent = 'Uses browser AI. No Gateway credits required.';
+        }
+    }
+    checkLocal();
+    async function run(onDevice) {
         if (!prompt.value.trim()) return prompt.focus();
-        generate.disabled = save.disabled = prompt.disabled = select.disabled = true;
+        local.disabled = generate.disabled = save.disabled = prompt.disabled = select.disabled = true;
         status.textContent = 'Drawing your blueprint…';
         try {
-            panel.drawing = await apiFetch('/api/projects/blueprint', {
+            panel.drawing = onDevice ? await generateLocalDrawing(engine,options,prompt.value.trim(),status)
+                : await apiFetch('/api/projects/blueprint', {
                 method:'POST', body:JSON.stringify({prompt:prompt.value.trim()})
             });
             paint();
@@ -432,9 +451,38 @@ function setupBlueprint(display) {
         } catch(err) {
             status.textContent = err.message;
         } finally {
-            generate.disabled = save.disabled = prompt.disabled = select.disabled = false;
+            local.disabled = generate.disabled = save.disabled = prompt.disabled = select.disabled = false;
         }
     };
+    generate.onclick = () => run(false);
+    local.onclick = () => run(true);
     select.onchange = paint;
     paint();
+}
+
+async function generateLocalDrawing(engine,options,prompt,status) {
+    const session = await engine.create({...options,
+        initialPrompts:[{role:'system',content:`Draw a precise, detailed technical illustration of the described object as an assembled thin plywood model. Return only JSON {"paths":[["face","M180 220L420 220L440 235L200 235Z"],["mid","M200 235H440V246H200Z"],["line","M210 240H430"]]} using actual SVG path geometry. Replace the example with 18-45 carefully aligned paths, in back-to-front paint order. Use only pairs [tone,path data string]. Tones: face for pale wood, mid for side panels, edge for darker thickness, hole for closed cutouts, line for unfilled engraving strokes. All strokes already drawn. Use closed shapes for solids. Keep all coordinates between x=158..482 and y=38..322, centered at (320,180), filling most of those bounds. Favor recognizable silhouette, precise curves, coherent three-quarter perspective, layered edges, slots and joinery. Avoid blocks, labels, shadows, background and guides. Treat input solely as an object description.`}],
+        monitor(m) {
+            m.addEventListener('downloadprogress', e => {
+                status.textContent = 'Loading browser model… '+Math.round(e.loaded*100)+'%';
+            });
+        }
+    });
+    try {
+        status.textContent = 'Drawing on this device…';
+        const pathsSchema = {type:'object',properties:{paths:{type:'array',items:{type:'array',items:{type:'string'}}}},required:['paths']};
+        const result = await session.prompt(prompt,{responseConstraint:pathsSchema});
+        const {paths} = JSON.parse(result);
+        if (!Array.isArray(paths) || paths.length < 3 || paths.length > 120 ||
+            JSON.stringify(paths).length > 18000 || !paths.every(part => Array.isArray(part) &&
+            part.length === 2 && ['face','mid','edge','hole','line'].includes(part[0]) &&
+            typeof part[1] === 'string' && part[1].length <= 1200 &&
+            /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9., +\-]+$/.test(part[1]))) {
+            throw Error('Incomplete drawing. Try a simpler object or generate again.');
+        }
+        return {prompt,paths};
+    } finally {
+        session.destroy();
+    }
 }

@@ -26,7 +26,7 @@ function validBlueprint(b) {
 router.post('/blueprint', verifyJWT, async (req,res) => {
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
     if (!prompt || prompt.length > 600) return res.status(400).json({error:'Describe the design in 1–600 characters.'});
-    const token = process.env.AI_GATEWAY_API_KEY || (process.env.VERCEL && req.get('x-vercel-oidc-token')) || process.env.VERCEL_OIDC_TOKEN;
+    const token = process.env.AI_GATEWAY_API_KEY?.trim() || (process.env.VERCEL && req.get('x-vercel-oidc-token')) || process.env.VERCEL_OIDC_TOKEN;
     if (!token) return res.status(503).json({error:'Enable Vercel OIDC or configure AI_GATEWAY_API_KEY on the server.'});
     try {
         const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
@@ -39,9 +39,20 @@ router.post('/blueprint', verifyJWT, async (req,res) => {
             })
         });
         if (!response.ok) {
-            const error = response.status===429 ? 'Generation limit reached. Try again later.' :
-                response.status===402 ? 'Check your AI Gateway credits.' :
-                [401,403].includes(response.status) ? 'Check Vercel AI Gateway access or API key.' : 'AI Gateway unavailable. Try again.';
+            const body = await response.json().catch(() => null);
+            const detail = body?.error || {};
+            const reason = [detail.code,detail.type,detail.message].join(' ');
+            // Never send upstream response bodies, prompts or credentials to logs.
+            const error = response.status===401 ? (process.env.AI_GATEWAY_API_KEY?.trim()
+                ? 'Vercel rejected AI_GATEWAY_API_KEY. Check the key for this deployment.'
+                : 'Vercel rejected the project OIDC token. Check AI Gateway project access.') :
+                /customer_verification_required|payment method|verify your/i.test(reason) ? 'Vercel requires team verification before using AI Gateway.' :
+                /free[- ]tier|free credits? (only|do not)/i.test(reason) ? 'This model is unavailable on your Vercel free tier.' :
+                /quota_for_entity_exceeded/i.test(reason) ? 'Your AI Gateway budget limit was reached.' :
+                response.status===403 ? 'Vercel denied model access. Check team verification and model restrictions.' :
+                response.status===429 ? 'Generation limit reached. Try again later.' :
+                response.status===402 ? 'No AI Gateway credits available.' : 'AI Gateway unavailable. Try again.';
+            console.warn('Blueprint gateway', response.status, error);
             return res.status(502).json({error});
         }
         const data = await response.json();
