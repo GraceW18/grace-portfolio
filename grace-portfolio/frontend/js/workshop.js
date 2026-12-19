@@ -34,6 +34,7 @@ const Workshop = (() => {
     btn.onclick = () => { fixed = !fixed; hover = false; paint(); };
   }
   const link = p => '#project-' + p.id;
+  let projectOrder = 'studio';
   function archive() {
     const lead = data.find(p => p.featured) || data[0];
     const filters = ['All work', ...new Set(data.flatMap(topics))];
@@ -46,9 +47,12 @@ const Workshop = (() => {
       <div class="tag">${escape(PortfolioSite.copy.featureLabel)} / ${escape(label(lead))}</div><h2>${escape(lead.title)}</h2>
       <p>${escape(lead.summary)}</p><div class="stack">${escape(lead.tech_stack?.split(',').join(' ·'))}</div>
       <a class="primary" href="${link(lead)}">${escape(PortfolioSite.copy.caseButton)}</a></div></div>` : ''}</div>
-      <div class="archive flex"><h2>All builds</h2><span class="mono" role="status"></span></div><div id="builds"></div>`;
+      <div class="archive flex"><h2>All builds</h2><label class="sort-control">Sort by <select id="projectSort"><option value="studio">Display order</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option><option value="za">Title Z–A</option></select></label><span class="mono" role="status"></span></div><div id="builds"></div>`;
     wire();
     const input = root.querySelector('input');
+    const sort = root.querySelector('#projectSort');
+    sort.value = projectOrder;
+    sort.onchange = () => { projectOrder = sort.value; filter(); };
     input.value = query;
     input.oninput = () => { query = input.value; filter(); };
     root.querySelectorAll('.tools button').forEach(b => b.onclick = () => { category = b.textContent; filter(); });
@@ -62,7 +66,7 @@ const Workshop = (() => {
     const found = data.filter(p => (category === 'All work' || topics(p).includes(category)) &&
       [p.title,p.summary,p.role,p.problem,p.results,p.tech_stack,p.type_label,label(p),...topics(p)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
     root.querySelector('[role=status]').textContent = found.length + (found.length === 1 ? ' project' : ' projects');
-    root.querySelector('#builds').innerHTML = found.map(p => `<a class="row" href="${link(p)}">
+    root.querySelector('#builds').innerHTML = orderedItems(found, projectOrder).map(p => `<a class="row" href="${link(p)}">
       ${drawPuzzle(modelFor(p)<0 ? 3 : modelFor(p),true)}<strong>${escape(p.title)}</strong>
       <span>${escape(label(p))}</span><i aria-hidden="true">↗</i></a>`).join('') ||
       '<div id="empty">No matching projects. <button>Clear filters</button></div>';

@@ -319,11 +319,32 @@ function createPostCard(post, index) {
   `;
 }
 
+const titleOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+function orderedItems(items, order) {
+  if (order === 'studio') return items;
+  const direction = order === 'za' || order === 'new' ? -1 : 1;
+  if (order === 'az' || order === 'za') {
+    return [...items].sort((a,b) => direction * titleOrder.compare(a.title,b.title));
+  }
+  // Posts have a publication date. Projects use the date added in Studio.
+  const time = item => {
+    const date = Date.parse(item.date);
+    return Number.isFinite(date) ? date : Date.parse(item.created_at);
+  };
+  return [...items].sort((a,b) => {
+    const x = time(a), y = time(b);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return Number.isFinite(y) - Number.isFinite(x);
+    return direction * (x - y || Date.parse(a.created_at) - Date.parse(b.created_at) || 0);
+  });
+}
+
 function renderPosts(posts) {
   const list = document.getElementById('blogList');
   if (!list) return;
   if (!posts.length) { list.innerHTML = '<div class="blog-loading">No posts yet.</div>'; return; }
-  list.innerHTML = posts.map(createPostCard).join('');
+  const sort = document.getElementById('blogSort');
+  sort.onchange = () => renderPosts(posts);
+  list.innerHTML = orderedItems(posts, sort.value).map(createPostCard).join('');
   window.lucide?.createIcons();
   filterBlog();
 }

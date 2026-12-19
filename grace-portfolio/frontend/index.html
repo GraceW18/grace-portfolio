@@ -12,6 +12,14 @@
 <link rel="stylesheet" href="css/styles.css"/>
 <link rel="stylesheet" href="css/paper.css"/>
 <link rel="stylesheet" href="css/workshop.css"/>
+<style>
+.workshop .archive.flex { flex-wrap: wrap; gap: 12px 20px; }
+.archive h2 { margin-right: auto; }
+.sort-control { display:inline-flex; align-items:center; gap:8px; font:500 13px Montserrat,sans-serif; }
+.sort-control select { font:inherit; color:inherit; background:transparent; border:0; border-bottom:1px solid currentColor; padding:8px 2px; cursor:pointer; }
+.sort-control option { color:CanvasText; background:Canvas; }
+.sort-control select:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+</style>
 </head>
 <body>
 
@@ -241,6 +249,7 @@
     <div class="controls-bar reveal">
       <!-- Blog filter buttons are rendered dynamically from the API -->
       <div class="filter-group" data-blog-filters></div>
+      <label class="sort-control">Sort by <select id="blogSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option><option value="za">Title Z–A</option></select></label>
       <div class="search-wrap">
         <i data-lucide="search" class="s-icon" style="width:12px;height:12px;"></i>
         <input class="search-input" type="text" placeholder="Search posts…" id="blogSearch" oninput="filterBlog()"/>

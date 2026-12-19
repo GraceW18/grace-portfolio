@@ -27,6 +27,7 @@ router.get('/', async (_req, res, next) => {
         p.id,
         p.title,
         p.date,
+        p.created_at,
         p.excerpt,
         p.content,
         COALESCE(
