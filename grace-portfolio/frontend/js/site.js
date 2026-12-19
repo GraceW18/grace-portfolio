@@ -101,7 +101,7 @@ const PortfolioSite = (() => {
       if (['0','1','2'].includes(display.art)) art.className='plate art'+display.art;
       else {
         art.className = 'plate project-sketch';
-        art.innerHTML = drawPuzzle(display.puzzle ?? 3,true);
+        art.innerHTML = drawPuzzle(display.blocks || (display.puzzle ?? 3),true);
       }
       const label = document.createElement('span');
       label.className='folio-label';

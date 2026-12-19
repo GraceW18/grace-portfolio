@@ -2,7 +2,11 @@ const Workshop = (() => {
   const host = document.querySelector('#page-projects');
   const root = host.querySelector('.workshop');
   const puzzles = ['Heart','Projector','Monoplane','Puzzle cube','Cabinet','Music box','Coin bank','Typewriter'];
-  const modelFor = p => p.presentation?.puzzle ?? 3;
+  const modelFor = p => p.presentation?.blocks || (p.presentation?.puzzle ?? 3);
+  const dateLabel = p => {
+    const date = p.presentation?.projectDate;
+    return date ? ' · '+new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}) : '';
+  };
   const label = p => p.presentation?.label || p.type_label || 'Project';
   function topics(p) {
     const assigned = (p.tags || []).map(t => t.name).filter(Boolean);
@@ -14,7 +18,7 @@ const Workshop = (() => {
   let saved = false;
   function board(p) {
     const i = modelFor(p);
-    return `<figure class="board"><div class="legend"><span>Fig. ${String(data.indexOf(p)+1).padStart(2,'0')} / ${puzzles[i] || 'Puzzle cube'}</span><span>Assembly drawing</span></div>
+    return `<figure class="board"><div class="legend"><span>Fig. ${String(data.indexOf(p)+1).padStart(2,'0')} / ${puzzles[i] || 'Block sculpture'}</span><span>Assembly drawing</span></div>
       ${drawPuzzle(i < 0 ? 3 : i)}
       <figcaption class="legend"><span class="mode">Blueprint</span><button aria-pressed="false">Show wood</button></figcaption></figure>`;
   }
@@ -66,9 +70,9 @@ const Workshop = (() => {
     const found = data.filter(p => (category === 'All work' || topics(p).includes(category)) &&
       [p.title,p.summary,p.role,p.problem,p.results,p.tech_stack,p.type_label,label(p),...topics(p)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
     root.querySelector('[role=status]').textContent = found.length + (found.length === 1 ? ' project' : ' projects');
-    root.querySelector('#builds').innerHTML = orderedItems(found, projectOrder).map(p => `<a class="row" href="${link(p)}">
+    root.querySelector('#builds').innerHTML = orderedItems(found, projectOrder, true).map(p => `<a class="row" href="${link(p)}">
       ${drawPuzzle(modelFor(p)<0 ? 3 : modelFor(p),true)}<strong>${escape(p.title)}</strong>
-      <span>${escape(label(p))}</span><i aria-hidden="true">↗</i></a>`).join('') ||
+      <span>${escape(label(p))}${dateLabel(p)}</span><i aria-hidden="true">↗</i></a>`).join('') ||
       '<div id="empty">No matching projects. <button>Clear filters</button></div>';
     const clear = root.querySelector('#empty button');
     if (clear) clear.onclick = () => { category='All work'; query=''; archive(); root.querySelector('input').focus(); };
@@ -113,7 +117,7 @@ const Workshop = (() => {
     const diagram = steps.length ? '<div class="agent-path">' + steps.map(step =>
       '<strong>' + escape(step).replaceAll(' / ', '<br>') + '</strong>').join('<span aria-hidden="true">→</span>') + '</div>' : '';
     root.innerHTML = `<div class="case"><a class="back" href="#projects">← Back to projects</a>
-      <div class="feature"><div><div class="tag">${escape(label(p))}</div>
+      <div class="feature"><div><div class="tag">${escape(label(p))}${dateLabel(p)}</div>
       <h1>${escape(p.title)}</h1><div class="intro" aria-label="Description">${prose(p.summary)}</div></div>${board(p)}</div>
       ${section('The problem',prose(p.problem))}
       ${section('My role',prose(p.role?.replace(/^Process Description:\s*/i,'').replaceAll(' -> ',' → ')))}

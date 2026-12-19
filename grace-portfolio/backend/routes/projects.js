@@ -15,6 +15,9 @@ function validPresentation(value) {
     if (value === undefined) return true;
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     return Object.entries(value).every(([key, val]) => {
+        if (key === 'projectDate') return typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)
+            && Number.isFinite(Date.parse(val)) && new Date(val).toISOString().startsWith(val+'T');
+        if (key === 'blocks') return typeof val === 'string' && /^[0-4]{49}$/.test(val) && /[1-4]/.test(val);
         if (key === 'puzzle') return Number.isInteger(val) && val >= 0 && val < 8;
         if (key === 'art') return ['0','1','2','puzzle'].includes(val);
         return ['label','topics','homeLabel','homeSummary','flow'].includes(key)

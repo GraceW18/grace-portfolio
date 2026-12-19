@@ -31,7 +31,7 @@ const portfolioData = {
     },
     {
       "id": 7,
-      "presentation": {"label": "Full-stack · Django", "puzzle": 1, "topics": "Apps"},
+      "presentation": {"projectDate": "2026-09-08", "label": "Full-stack · Django", "puzzle": 1, "topics": "Apps"},
       "featured": false,
       "title": "GT Movies Store",
       "summary": "A Django-based movie e-commerce platform where users browse, review, and purchase movies, deployed live on PythonAnywhere.",

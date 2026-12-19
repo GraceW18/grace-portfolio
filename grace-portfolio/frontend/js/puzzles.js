@@ -46,16 +46,35 @@ const drawings=[
  ()=>path('M203 138Q261 71 364 114L419 87L415 151L462 169V221L423 225L395 266V294H361L352 264H263L249 294H216V257Q164 201 203 138Z')+circle(400,177,7,'hole')+gear(272,183,58)+gear(350,209,32)+rect(447,167,19,58)+rect(271,102,66,7,2,'edge')+path('M188 177C136 169 201 125 175 172Q163 195 147 165','fine'),
  ()=>rect(224,52,192,124)+repeat(5,i=>path('M245 '+(75+i*13)+'h'+(i===4?80:138),'fine'))+rect(170,143,300,31,10,'edge')+path('M204 169H436L470 267H170Z','mid')+rect(169,263,302,36,5)+repeat(3,i=>repeat(10,j=>circle(207+j*25-i*3,187+i*22,9)))+rect(260,244,120,12)+circle(171,159,14)+circle(469,159,14)
 ]
+// Each cell is a stack of wood tiles. Draw distant stacks first.
+function blocksSvg(cells) {
+ const tiles=[];
+ for(let y=0;y<7;y++) for(let x=0;x<7;x++) {
+   for(let z=0;z<Number(cells[7*y+x]);z++) {
+     const cx=320+(x-y)*23, cy=151+(x+y)*11-z*25;
+     tiles.push(`<g transform="translate(${cx} ${cy})">
+       <path class="mid" d="M-23 0L0 11V36L-23 25Z"/>
+       <path class="edge" d="M23 0L0 11V36L23 25Z"/>
+       <path d="M0 -11L23 0L0 11L-23 0Z"/>
+       <ellipse class="hole" rx="3" ry="1.5"/>
+     </g>`);
+   }
+ }
+ return tiles.join('');
+}
+let serial=0;
 function model(i,small=false){
+ const custom = typeof i === 'string' && /^[0-4]{49}$/.test(i);
+ if (!custom && !(Number.isInteger(i) && i>=0 && i<8)) i=3;
  let names=['Mechanical heart','Film projector','Monoplane','Puzzle cube','Filing cabinet','Music box','Coin bank','Typewriter']
- let uid='m'+i+(small?'s':'b')
- return `<svg class="model" role="img" aria-label="${names[i]} puzzle" viewBox="${small&&i!==2?'120 15 400 340':'-34 0 674 370'}">
+ let uid='puzzle-grain-'+(++serial)
+ return `<svg class="model" role="img" aria-label="${custom?'Block sculpture':names[i]} puzzle" viewBox="${small&&i!==2?'120 15 400 340':'-34 0 674 370'}">
  <defs><pattern id="${uid}" width="100" height="27" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><rect width="100" height="27" fill="#edc592"/><path d="M0 6Q25 2 50 6T100 6M0 14Q25 19 50 14T100 14M0 19H100M0 22Q25 21 50 22T100 22" stroke="#a85d26" opacity=".26" fill="none" stroke-width=".8"/></pattern></defs>
  <g class="guides" fill="none" stroke="currentColor" stroke-width="1">
  <path d="M34 180H614M320 27V335" stroke-dasharray="9 4 2 4"/>
  ${i===2?'<circle cx="88" cy="180" r="113"/><path d="M64 57V29M594 151V29M64 41H594M58 47L70 35M588 47L600 35M39 69V291M28 69H91M28 291H91M33 75L45 63M33 297L45 285M129 312H280M458 245H590"/><path d="M308 116L426 70H461M269 221L372 278H412M524 157L554 70H577"/><g fill="currentColor" stroke="none" font-family="monospace" font-size="15"><text x="464" y="74">A</text><text x="416" y="283">B</text><text x="582" y="74">C</text></g>':'<circle cx="320" cy="180" r="151"/><path d="M146 30V335M494 30V335M131 57H514M131 301H514"/>'}
  </g>
- <g class="parts" style="--grain:url(#${uid})">${drawings[i]()}</g></svg>`
+ <g class="parts" style="--grain:url(#${uid})">${custom?blocksSvg(i):drawings[i]()}</g></svg>`
 }
 
 return model;

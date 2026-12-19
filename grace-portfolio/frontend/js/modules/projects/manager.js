@@ -13,6 +13,8 @@ async function loadProjectsTable() {
     const table = document.getElementById("projectsTable");
     try {
         const projects = await BlogAPI.fetchProjects();
+        if (!table.isConnected) return;
+        document.getElementById('newProject').onclick = () => renderProjectEditor(null, projects);
         if (!projects.length) {
             table.innerHTML = StudioUI.empty("No projects yet", "Add your first project to the Projects page.");
             return;
@@ -44,7 +46,7 @@ async function loadProjectsTable() {
             btn.onclick = () => {
                 const id = Number(btn.dataset.id);
                 const project = projects.find(p => p.id === id);
-                renderProjectEditor(project);
+                renderProjectEditor(project, projects);
             };
         });
         table.querySelectorAll(".deleteProject").forEach(btn => {
@@ -53,7 +55,7 @@ async function loadProjectsTable() {
                 const p = projects.find(p => p.id === id);
                 const confirmed = await AdminUI.confirm(
                     "Delete Project",
-                    `<strong>${pEsc(p.title)}</strong><br><br>This cannot be undone.`
+                    `<strong>${pEsc(p.title)}</strong> · ${pEsc(p.presentation?.projectDate || 'Undated')}<br><br>This cannot be undone.`
                 );
                 if (!confirmed) return;
                 try {
@@ -86,7 +88,7 @@ function createProjectRow(p) {
         </tr>`;  
 }
 
-async function renderProjectEditor(project = null) {
+async function renderProjectEditor(project = null, projects = []) {
     const content = document.getElementById("studio-content");
     const isEdit = !!project;
     const links = Array.isArray(project?.links) ? project.links : project?.links ? [project.links] : [];
@@ -102,6 +104,9 @@ async function renderProjectEditor(project = null) {
                 <label>Project Title</label>
                 <input id="pjTitle" placeholder="e.g. Multi-Agent AI Travel Planner" value="${pAttr(project?.title || '')}">
 
+                <label for="projectDate">Project completion date</label>
+                <input id="projectDate" type="date" value="${pAttr(display.projectDate)}">
+                <small>Newest and oldest use this date. Undated work follows in display order.</small>
                 <label>One-sentence Summary (project goal)</label>
                 <input id="pjSummary" placeholder="What does this project do, in one sentence?" value="${pAttr(project?.summary || '')}">
 
@@ -115,7 +120,29 @@ async function renderProjectEditor(project = null) {
                     <label for="topics">Extra topics, comma separated (shown with project tags)</label>
                     <input id="topics" value="${pAttr(display.topics)}">
                     <label for="puzzle">Blueprint and wooden puzzle</label>
-                    <select id="puzzle">${['Heart','Projector','Monoplane','Puzzle cube','Cabinet','Music box','Coin bank','Typewriter'].map((v,i)=>`<option value="${i}" ${i===(display.puzzle??3)?'selected':''}>${v}</option>`).join('')}</select>
+                    <select id="puzzle">${['Heart','Projector','Monoplane','Puzzle cube','Cabinet','Music box','Coin bank','Typewriter'].map((v,i)=>`<option value="${i}" ${i===(display.puzzle??3)?'selected':''}>${v}</option>`).join('')}<option value="custom">Design a block puzzle…</option></select>
+                    <div id="blockEditor" hidden>
+                        <p>Click a square to stack up to four pieces. Click again to erase. The top left corner is farthest away.</p>
+                        <select aria-label="Start from a design"><option disabled selected>Start from a design…</option></select>
+                        <div class="block-grid"></div>
+                        <button type="button" class="undo-blocks">Undo</button>
+                    </div>
+                    <div id="modelPreview"></div>
+                    <small>Blueprint on the left, wood on the right. Save the project to keep your design.</small>
+                    <style>
+                    .block-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;max-width:310px;margin:12px auto}
+                    .block-grid button{padding:0;width:100%;aspect-ratio:1;border:0;border-radius:3px}
+                    #modelPreview{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+                    #modelPreview div{background:#eef6fc;color:#245182}
+                    #modelPreview .wood{background:#faf4ec}
+                    #modelPreview svg{display:block;width:100%}
+                    #modelPreview .parts{stroke:currentColor;stroke-width:2;fill:#f3f8fc;stroke-linejoin:round}
+                    #modelPreview .wood .parts{fill:var(--grain);stroke:#754322}
+                    #modelPreview .wood .guides{display:none}
+                    #modelPreview .wood .edge{fill:#96562f}
+                    #modelPreview .wood .mid{fill:#c78a50}
+                    #modelPreview .wood .hole{fill:#533526}
+                    </style>
                     <label for="flow">Optional results diagram (separate steps with →)</label>
                     <input id="flow" value="${pAttr(display.flow)}">
                     <label for="homeLabel">Homepage label (optional)</label>
@@ -176,6 +203,7 @@ async function renderProjectEditor(project = null) {
     content.dataset.editingProjectId = isEdit ? project.id : "";
     document.getElementById("backProjects").onclick = () =>renderProjectsManager();
 
+    setupBlockPuzzle(display, projects);
     // Links repeater
     const  linksWrap = document.getElementById("pjLinks");
     function addLinkRow(label = "", url = "") {
@@ -332,8 +360,15 @@ async function publishProject() {
     if (!title) { alert("Project title is required."); return; }
 
     const value = id => document.getElementById(id).value.trim();
-    const presentation = {label:value('shortLabel'),topics:value('topics'),puzzle:Number(value('puzzle')),
+    const presentation = {label:value('shortLabel'),topics:value('topics'),puzzle:value('puzzle') === 'custom' ? 3 : Number(value('puzzle')),
         flow:value('flow'),homeLabel:value('homeLabel'),homeSummary:value('homeSummary'),art:value('art')};
+    const dateInput = document.getElementById('projectDate');
+    if (!dateInput.reportValidity()) return;
+    if (dateInput.value) presentation.projectDate = dateInput.value;
+    if (value('puzzle') === 'custom') {
+        presentation.blocks = document.getElementById('blockEditor').dataset.blocks;
+        if (!/[1-4]/.test(presentation.blocks)) return alert('Add at least one block before saving.');
+    }
     const payload = {
         presentation,
         title, summary, type_label, problem, role, tech_stack,
@@ -366,3 +401,49 @@ function hexToBgP(hex) {
 }
 
 window.ProjectsManager = { renderProjectsManager };
+
+function setupBlockPuzzle(display, projects) {
+    const select = document.getElementById('puzzle');
+    const panel = document.getElementById('blockEditor');
+    const grid = panel.querySelector('.block-grid');
+    const samples = new Map([
+        ['Castle','4003004'+'0333330'+'0322230'+'3321233'+'0322230'+'0330330'+'4000004'],
+        ['Heart','0220220'+'2332332'+'2344432'+'0233320'+'0023200'+'0002000'+'0000000'],
+        ['Steps','0000000'+'0444440'+'0333330'+'0222220'+'0111110'+'0000000'+'0000000'],
+        ['Blank','0'.repeat(49)]
+    ]);
+    for (const p of projects) {
+        if (p.presentation?.blocks) samples.set('Copy · '+p.title, p.presentation.blocks);
+    }
+    const source = panel.querySelector('select');
+    for (const name of samples.keys()) source.add(new Option(name,name));
+    let cells = display.blocks || samples.get('Castle');
+    const history = [];
+    const undo = panel.querySelector('.undo-blocks');
+    function paint(next) {
+        if (next && next !== cells) { history.push(cells); cells = next; }
+        undo.disabled = !history.length;
+        panel.dataset.blocks = cells;
+        [...grid.children].forEach((button,i) => {
+            const h = Number(cells[i]);
+            button.textContent = h || '·';
+            button.style.background = ['#f4f7fa','#c5ddec','#86bad8','#34678e','#163957'][h];
+            button.style.color = h > 2 ? 'white' : '#153958';
+            button.setAttribute('aria-label',`Row ${1+Math.floor(i/7)}, column ${1+i%7}, height ${h}`);
+        });
+        const model = select.value === 'custom' ? cells : Number(select.value);
+        panel.hidden = select.value !== 'custom';
+        document.getElementById('modelPreview').innerHTML = '<div>'+drawPuzzle(model,true)+'</div><div class="wood">'+drawPuzzle(model,true)+'</div>';
+    }
+    for(let i=0;i<49;i++){
+        const button = document.createElement('button');
+        button.type='button';
+        button.onclick = () => paint(cells.slice(0,i)+(Number(cells[i])+1)%5+cells.slice(i+1));
+        grid.append(button);
+    }
+    undo.onclick = () => { cells=history.pop(); paint(); };
+    source.onchange = () => { paint(samples.get(source.value)); source.selectedIndex=0; };
+    select.onchange = () => paint();
+    if (display.blocks) select.value = 'custom';
+    paint();
+}

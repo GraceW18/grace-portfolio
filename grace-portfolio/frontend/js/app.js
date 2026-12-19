@@ -320,13 +320,20 @@ function createPostCard(post, index) {
 }
 
 const titleOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-function orderedItems(items, order) {
+function orderedItems(items, order, projects = false) {
   if (order === 'studio') return items;
   const direction = order === 'za' || order === 'new' ? -1 : 1;
   if (order === 'az' || order === 'za') {
     return [...items].sort((a,b) => direction * titleOrder.compare(a.title,b.title));
   }
-  // Posts have a publication date. Projects use the date added in Studio.
+  if (projects) {
+    // Stable sort preserves Studio order for equal dates and all undated work.
+    return [...items].sort((a,b) => {
+      const x = a.presentation?.projectDate, y = b.presentation?.projectDate;
+      if (!x || !y) return Number(Boolean(y)) - Number(Boolean(x));
+      return direction * x.localeCompare(y);
+    });
+  }
   const time = item => {
     const date = Date.parse(item.date);
     return Number.isFinite(date) ? date : Date.parse(item.created_at);
